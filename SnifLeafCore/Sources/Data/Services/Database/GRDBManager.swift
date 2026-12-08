@@ -106,7 +106,7 @@ public class GRDBManager: ObservableObject {
         }
     }
 
-    public func insertLogEntryAsync(_ log: LogEntry) async throws {
+    public func insertLogEntryAsync(_ log: LogEntry) async throws -> LogEntry {
         var savedLog = log
         try await dbPool.write { db in
             try savedLog.save(db)
@@ -118,6 +118,7 @@ public class GRDBManager: ObservableObject {
                 userInfo: [NotificationKeys.newLogEntry: savedLog]
             )
         }
+        return savedLog
     }
 
     public func fetchLogEntries(limit: Int = 100, offset: Int = 0) async -> [LogEntry] {

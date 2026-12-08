@@ -61,6 +61,8 @@
 		9383C42E860D171D1CF08DE3 /* SnifLeafApplication.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 836265BB88049F3F3B524957 /* SnifLeafApplication.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		9559300C3CD8D0015599084F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 488B25AFBD1ACA0C04581660 /* Assets.xcassets */; };
 		95794707C6CB42859FB4CB72 /* SnifLeafCore.docc in Sources */ = {isa = PBXBuildFile; fileRef = 30A73B4EAFEF863551378076 /* SnifLeafCore.docc */; };
+		2F6CFACD62704134BE772A61 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA97FEDB047A4574A4263534 /* Theme.swift */; };
+		B0D6AB35213743F88AF61E87 /* Appearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51B7B7D351454ED0A62D067C /* Appearance.swift */; };
 		96A9D48B78B70045B1F77705 /* SnifLeafApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0133403FFABD67FA55E939C /* SnifLeafApp.swift */; };
 		99B62B069EE6277DAEC3CA99 /* PreviewHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10B2D3675ECA0411CACD1404 /* PreviewHelpers.swift */; };
 		9C94481DB781A9A1C9280571 /* SnifLeafCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 77F7FDD6A62A5247DE92CD33 /* SnifLeafCore.framework */; };
@@ -357,6 +359,8 @@
 		B7FED6C8E9988A89199B9BE0 /* Shared-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Shared-Release.xcconfig"; sourceTree = "<group>"; };
 		B8B04AE484BF830318308F41 /* GRDBManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GRDBManagerTests.swift; sourceTree = "<group>"; };
 		BE84612F17E3F74C54B6C2B0 /* AlamofireManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlamofireManager.swift; sourceTree = "<group>"; };
+		EA97FEDB047A4574A4263534 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		51B7B7D351454ED0A62D067C /* Appearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Appearance.swift; sourceTree = "<group>"; };
 		C0133403FFABD67FA55E939C /* SnifLeafApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnifLeafApp.swift; sourceTree = "<group>"; };
 		C12D2B9829C3D025389D384F /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		C36EF18CECAE218587D6883B /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
@@ -772,6 +776,15 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		73D1A727211F4DE19CF5E09E /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				51B7B7D351454ED0A62D067C /* Appearance.swift */,
+				EA97FEDB047A4574A4263534 /* Theme.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
 		83CACDCF0E642970BD88D871 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
@@ -786,6 +799,7 @@
 				C1B69B56410757F35AFFC4A5 /* Config */,
 				CE0B45AD9B4B6F65C0B3DC1E /* Preview Content */,
 				3B5CC98B09BECC8DE93CDF86 /* Scenes */,
+				73D1A727211F4DE19CF5E09E /* Theme */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -1484,6 +1498,8 @@
 				78B17FA274F6B16CA6CAA68B /* SetupStepView.swift in Sources */,
 				B66614DB1DC0BFBC67E57A13 /* SidebarFilterView.swift in Sources */,
 				96A9D48B78B70045B1F77705 /* SnifLeafApp.swift in Sources */,
+				B0D6AB35213743F88AF61E87 /* Appearance.swift in Sources */,
+				2F6CFACD62704134BE772A61 /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

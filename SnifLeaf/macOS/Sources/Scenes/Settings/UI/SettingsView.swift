@@ -8,9 +8,24 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @AppStorage(AppearanceStorageKey.mode) private var appearance: AppearanceMode = .defaultMode
+    @AppStorage(AppearanceStorageKey.highContrast) private var highContrast = false
+
     var body: some View {
         Form {
             // Notifications are not implemented yet, so the toggle stays hidden.
+
+            Section(header: Text("Appearance")) {
+                Picker("Theme", selection: $appearance) {
+                    ForEach(AppearanceMode.allCases) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+                .pickerStyle(.segmented)
+
+                Toggle("Increase contrast", isOn: $highContrast)
+                    .toggleStyle(.switch)
+            }
 
             Section(header: Text("About SnifLeaf")) {
                 HStack {

@@ -54,6 +54,9 @@ struct ContentView: View {
                         Image(systemName: "sidebar.leading")
                     }
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    AppearanceMenu()
+                }
             }
 
             destinationView(for: selectedTab)
@@ -103,5 +106,6 @@ struct ContentView_Previews: PreviewProvider {
     static var previews: some View {
         ContentView()
             .environmentObject(AppState())
+            .appTheme()
     }
 }

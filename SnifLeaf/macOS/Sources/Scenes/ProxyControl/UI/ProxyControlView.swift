@@ -80,8 +80,8 @@ struct ProxyControlView: View {
                     VStack(alignment: .leading, spacing: 15) {
                         SetupStepView(
                             stepNumber: 1,
-                            title: "Install mitmproxy",
-                            description: "Open Terminal and run: \n` /bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"`\nThen: `brew install python mitmproxy`"
+                            title: "mitmproxy is included",
+                            description: "SnifLeaf already includes mitmproxy. You do not need to install it separately."
                         )
                         
                         SetupStepView(

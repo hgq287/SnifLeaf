@@ -27,7 +27,7 @@ struct SetupStepView: View {
                 Text(description)
                     .font(.subheadline)
                     .foregroundColor(.secondary)
-                    .textSelection(.enabled) // Cho phép copy text hướng dẫn
+                    .textSelection(.enabled) // Allow copying the setup instructions
             }
         }
         .padding(.vertical, 5)
@@ -39,8 +39,8 @@ struct SetupStepView_Previews: PreviewProvider {
     static var previews: some View {
         SetupStepView(
             stepNumber: 1,
-            title: "Install Homebrew & mitmproxy",
-            description: "Open Terminal and run: `brew install python mitmproxy`"
+            title: "mitmproxy is included",
+            description: "SnifLeaf already includes mitmproxy. You do not need to install it separately."
         )
         .previewLayout(.sizeThatFits)
         .padding()

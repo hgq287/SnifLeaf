@@ -27,8 +27,10 @@ public final class GRDBLogEntryRepository: LogEntryRepository, LogEntryWriter {
 
     public func insert(_ log: SnifLeafDomain.LogEntry) async throws {
         let coreLog = LogEntry(from: log)
-        try await manager.insertLogEntryAsync(coreLog)
-        onLogInserted?(log)
+        // save() fills in the auto-incremented id. Publish that saved row,
+        // otherwise every live log keeps id nil and the list treats later logs as duplicates.
+        let savedLog = try await manager.insertLogEntryAsync(coreLog)
+        onLogInserted?(savedLog.toDomain())
     }
 
     public func deleteAllLogEntries() async throws {

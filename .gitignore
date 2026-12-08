@@ -24,3 +24,6 @@ ml_service/.venv
 
 # Local docs (not pushed to git)
 Docs/local/
+
+# Local docs, roadmap, and system design notes
+.local/

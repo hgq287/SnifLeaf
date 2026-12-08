@@ -10,11 +10,7 @@ import SwiftUI
 struct SettingsView: View {
     var body: some View {
         Form {
-            Section(header: Text("General Settings")) {
-                Toggle(isOn: .constant(true)) {
-                    Text("Enable Notifications")
-                }
-            }
+            // Notifications are not implemented yet, so the toggle stays hidden.
 
             Section(header: Text("About SnifLeaf")) {
                 HStack {

@@ -18,10 +18,8 @@ struct LogListView: View {
 
     var body: some View {
            VStack(spacing: 0) {
-               CustomToolbarView()
-                   .frame(maxWidth: .infinity)
-                   .background(Color.gray.opacity(0.1))
-                   .padding(.bottom, 1)
+               // The toolbar actions are not implemented yet, so keep them hidden.
+               // CustomToolbarView stays in the project so each action can be added later.
 
                LogListHeaderView(logListInteractor: logListInteractor)
                    .frame(maxWidth: .infinity)

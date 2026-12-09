@@ -22,6 +22,7 @@ public final class AppState: ObservableObject {
     @Published public var proxyManager: MitmProcessManager
     @Published public var logListInteractor: LogListInteractor
     @Published public var amomaliesInteractor: AnomaliesInteractor
+    @Published public var trafficSummaryInteractor: TrafficSummaryInteractor
 
     // MARK: - Benchmark state
     @Published public var categoryBenchmarks: [SnifLeafDomain.BenchmarkMetrics] = []
@@ -65,6 +66,10 @@ public final class AppState: ObservableObject {
             newLogPublisher: newLogSubject.eraseToAnyPublisher()
         )
         amomaliesInteractor = AnomaliesInteractor(fetchPaginatedLogs: fetchPaginatedLogsUseCase)
+        trafficSummaryInteractor = TrafficSummaryInteractor(
+            repository: logRepository,
+            newLogPublisher: newLogSubject.eraseToAnyPublisher()
+        )
 
         benchmarkInteractor = BenchmarkInteractor(
             appState: self,

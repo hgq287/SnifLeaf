@@ -16,13 +16,29 @@ public final class GRDBLogEntryRepository: LogEntryRepository, LogEntryWriter {
         self.manager = manager
     }
 
-    public func fetchLogs(limit: Int, offset: Int, searchText: String) async throws -> [SnifLeafDomain.LogEntry] {
-        let coreLogs = try await manager.fetchLogs(limit: limit, offset: offset, searchText: searchText)
+    public func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?) async throws -> [SnifLeafDomain.LogEntry] {
+        let coreLogs = try await manager.fetchLogs(limit: limit, offset: offset, searchText: searchText, host: host)
         return coreLogs.map { $0.toDomain() }
     }
 
-    public func fetchLogsCount(searchText: String) async throws -> Int {
-        try await manager.fetchLogsCount(searchText: searchText)
+    public func fetchLogsCount(searchText: String, host: String?) async throws -> Int {
+        try await manager.fetchLogsCount(searchText: searchText, host: host)
+    }
+
+    public func fetchLogSummary() async throws -> LogSummary {
+        let row = try await manager.fetchLogSummary()
+        return LogSummary(
+            totalCount: row.total,
+            successCount: row.success,
+            redirectCount: row.redirect,
+            clientErrorCount: row.clientError,
+            serverErrorCount: row.serverError,
+            averageLatency: row.averageLatency
+        )
+    }
+
+    public func fetchTopHosts(limit: Int) async throws -> [HostLogCount] {
+        try await manager.fetchTopHosts(limit: limit).map { HostLogCount(host: $0.host, count: $0.count) }
     }
 
     public func insert(_ log: SnifLeafDomain.LogEntry) async throws {

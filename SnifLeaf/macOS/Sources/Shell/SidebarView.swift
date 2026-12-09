@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import SnifLeafDomain
 
 /// The screens shown in the sidebar.
 enum SidebarTab: String, CaseIterable, Identifiable {
@@ -58,6 +59,7 @@ struct SidebarView: View {
     @Binding var selection: SidebarTab
     @ObservedObject var logList: LogListInteractor
     @ObservedObject var anomalies: AnomaliesInteractor
+    @ObservedObject var traffic: TrafficSummaryInteractor
 
     @Environment(\.theme) private var theme
 
@@ -74,6 +76,10 @@ struct SidebarView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(theme.text3)
                 }
+            }
+
+            if !traffic.topHosts.isEmpty {
+                hostsSection
             }
         }
         .listStyle(.sidebar)
@@ -108,9 +114,9 @@ struct SidebarView: View {
     @ViewBuilder
     private func countBadge(for tab: SidebarTab) -> some View {
         switch tab {
-        case .liveLogs where logList.totalLogsCount > 0:
-            // Total stored rows that match the current search, not only the loaded page.
-            Text(logList.totalLogsCount.formatted())
+        case .liveLogs where traffic.summary.totalCount > 0:
+            // All stored requests, counted in the database, not only the loaded page.
+            Text(traffic.summary.totalCount.formatted())
                 .font(.system(size: 11).monospacedDigit())
                 .foregroundStyle(theme.text3)
         case .anomalies where !anomalies.anomalies.isEmpty:
@@ -125,6 +131,67 @@ struct SidebarView: View {
         default:
             EmptyView()
         }
+    }
+
+    // MARK: - Hosts
+
+    /// The busiest hosts over all stored logs. Clicking one shows only its logs
+    /// in Live Logs. Clicking it again, or Show All, clears the filter.
+    private var hostsSection: some View {
+        Section {
+            ForEach(traffic.topHosts) { item in
+                hostRow(item)
+            }
+        } header: {
+            HStack {
+                Text("Hosts")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(theme.text3)
+                Spacer()
+                if logList.hostFilter != nil {
+                    Button("Show All") {
+                        logList.setHostFilter(nil)
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.accentText)
+                }
+            }
+        }
+    }
+
+    private func hostRow(_ item: HostLogCount) -> some View {
+        let isActive = logList.hostFilter == item.host
+
+        return Button {
+            selection = .liveLogs
+            logList.setHostFilter(isActive ? nil : item.host)
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "globe")
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.text3)
+                Text(item.host)
+                    .font(.system(size: 12))
+                    .foregroundStyle(theme.text1)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: 4)
+                Text(item.count.formatted())
+                    .font(.system(size: 11).monospacedDigit())
+                    .foregroundStyle(theme.text3)
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(isActive ? theme.bgSelected : Color.clear)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Show only \(item.host)")
+        .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 
     private var footer: some View {

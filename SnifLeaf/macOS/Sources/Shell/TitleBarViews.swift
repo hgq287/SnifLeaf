@@ -8,6 +8,7 @@
 
 import SwiftUI
 import Shared
+import SnifLeafDomain
 
 /// The address mitmdump listens on. MitmProcessManager uses the same values.
 enum ProxyAddress {
@@ -45,10 +46,20 @@ struct SceneTitleView: View {
     private var subtitle: String {
         switch tab {
         case .liveLogs:
-            // totalLogsCount already follows the search text, and the unfiltered
-            // total is not kept, so a search shows only the matching count.
-            let count = requestCountText(logList.totalLogsCount)
-            return logList.searchText.isEmpty ? count : "\(count) matching"
+            // totalLogsCount already follows the search text and the host filter,
+            // so this is the number of rows the list can show.
+            let total = logList.totalLogsCount
+            let isSearching = !logList.searchText.isEmpty
+            switch (logList.hostFilter, isSearching) {
+            case (let host?, true):
+                return "\(total.formatted()) matching from \(host)"
+            case (let host?, false):
+                return "\(requestCountText(total)) from \(host)"
+            case (nil, true):
+                return "\(requestCountText(total)) matching"
+            case (nil, false):
+                return requestCountText(total)
+            }
         case .benchmarks:
             return "Latency and errors by \(appState.selectedDimension.rawValue.lowercased())"
         case .anomalies:
@@ -67,7 +78,7 @@ struct SceneTitleView: View {
 /// It does the same as the button on the Proxy Control screen.
 struct CaptureControl: View {
     @ObservedObject var proxy: MitmProcessManager
-    @ObservedObject var logList: LogListInteractor
+    @ObservedObject var traffic: TrafficSummaryInteractor
 
     @Environment(\.theme) private var theme
     @State private var isStarting = false
@@ -103,7 +114,8 @@ struct CaptureControl: View {
                     .font(.system(size: 12, design: .monospaced))
                     .foregroundStyle(theme.text2)
                 separator
-                Text(requestCountText(logList.totalLogsCount))
+                // All stored requests, so a host filter or search does not change it.
+                Text(requestCountText(traffic.summary.totalCount))
                     .font(.system(size: 12).monospacedDigit())
                     .foregroundStyle(theme.text2)
             }

@@ -15,23 +15,29 @@ struct ContentView: View {
     @State private var selectedTab: SidebarTab = .liveLogs
 
     var body: some View {
-        NavigationView {
-            SidebarView(
-                selection: $selectedTab,
-                logList: appState.logListInteractor,
-                anomalies: appState.amomaliesInteractor
-            )
-            .frame(minWidth: 200)
-            .navigationTitle("SnifLeaf")
-            .toolbar {
-                ToolbarItem(placement: .navigation) {
-                    Button(action: toggleSidebar) {
-                        Image(systemName: "sidebar.leading")
+        VStack(spacing: 0) {
+            NavigationView {
+                SidebarView(
+                    selection: $selectedTab,
+                    logList: appState.logListInteractor,
+                    anomalies: appState.amomaliesInteractor,
+                    traffic: appState.trafficSummaryInteractor
+                )
+                .frame(minWidth: 200)
+                .navigationTitle("SnifLeaf")
+                .toolbar {
+                    ToolbarItem(placement: .navigation) {
+                        Button(action: toggleSidebar) {
+                            Image(systemName: "sidebar.leading")
+                        }
                     }
                 }
+
+                destinationView(for: selectedTab)
             }
 
-            destinationView(for: selectedTab)
+            // Spans the full window width, under both the sidebar and the content.
+            StatusBarView(traffic: appState.trafficSummaryInteractor)
         }
         // The title bar shows its own screen title and subtitle instead of the window title.
         .toolbar(removing: .title)
@@ -48,7 +54,7 @@ struct ContentView: View {
             ToolbarItem(placement: .principal) {
                 CaptureControl(
                     proxy: appState.proxyManager,
-                    logList: appState.logListInteractor
+                    traffic: appState.trafficSummaryInteractor
                 )
             }
             .sharedBackgroundVisibility(.hidden)

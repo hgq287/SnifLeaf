@@ -22,9 +22,14 @@ public final class LogListInteractor: ObservableObject {
     @Published public var isLoading: Bool = false
     @Published public var hasMoreLogs: Bool = true
     @Published public var totalLogsCount: Int = 0
+    /// When set, the list shows only logs whose host is exactly this value.
+    /// It is applied in the database, together with the search text.
+    @Published public var hostFilter: String?
 
     private var itemsPerPage: Int = 50
     private var loadedOffset: Int = 0
+    /// Goes up on every reset, so results from an older filter are ignored.
+    private var loadGeneration: Int = 0
 
     public init(
         fetchPaginatedLogs: FetchPaginatedLogsUseCase,
@@ -42,10 +47,19 @@ public final class LogListInteractor: ObservableObject {
             .sink { [weak self] _ in self?.resetAndLoadLogs() }
             .store(in: &cancellables)
 
+        $hostFilter
+            .dropFirst()
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.resetAndLoadLogs() }
+            .store(in: &cancellables)
+
         newLogPublisher
             .receive(on: DispatchQueue.main)
             .sink { [weak self] newLog in
                 guard let self = self else { return }
+                // A new log from another host does not belong in a host-filtered list.
+                if let host = self.hostFilter, newLog.host != host { return }
                 if !self.logs.contains(where: { $0.id == newLog.id }) {
                     self.logs.insert(newLog, at: 0)
                     self.totalLogsCount += 1
@@ -62,7 +76,16 @@ public final class LogListInteractor: ObservableObject {
         resetAndLoadLogs()
     }
 
+    /// Shows logs from one host only, or from all hosts when `host` is nil.
+    public func setHostFilter(_ host: String?) {
+        hostFilter = host
+    }
+
     private func resetAndLoadLogs() {
+        // A reset always runs, even while a page is loading, so a new filter is never dropped.
+        // The generation check below throws away results from the older request.
+        loadGeneration += 1
+        isLoading = false
         loadedOffset = 0
         logs = []
         hasMoreLogs = true
@@ -74,14 +97,20 @@ public final class LogListInteractor: ObservableObject {
         guard !isLoading else { return }
         isLoading = true
 
+        let generation = loadGeneration
+        let searchText = self.searchText
+        let host = self.hostFilter
+
         Task {
             do {
                 let (fetchedLogs, totalCount) = try await fetchPaginatedLogs.loadPage(
                     offset: offset,
                     limit: itemsPerPage,
-                    searchText: searchText
+                    searchText: searchText,
+                    host: host
                 )
                 await MainActor.run {
+                    guard generation == self.loadGeneration else { return }
                     if clearExisting {
                         self.logs = fetchedLogs
                     } else {
@@ -99,6 +128,7 @@ public final class LogListInteractor: ObservableObject {
                 }
             } catch {
                 await MainActor.run {
+                    guard generation == self.loadGeneration else { return }
                     print("LogListInteractor: Failed to load logs: \(error.localizedDescription)")
                     self.hasMoreLogs = false
                     self.isLoading = false
@@ -113,11 +143,17 @@ public final class LogListInteractor: ObservableObject {
     }
 
     private func fetchTotalLogsCount() {
+        let generation = loadGeneration
+        let searchText = self.searchText
+        let host = self.hostFilter
         Task { @MainActor in
             do {
-                self.totalLogsCount = try await logRepository.fetchLogsCount(searchText: searchText)
+                let count = try await logRepository.fetchLogsCount(searchText: searchText, host: host)
+                guard generation == self.loadGeneration else { return }
+                self.totalLogsCount = count
                 self.updateHasMoreLogsState()
             } catch {
+                guard generation == self.loadGeneration else { return }
                 self.totalLogsCount = self.logs.count
             }
         }

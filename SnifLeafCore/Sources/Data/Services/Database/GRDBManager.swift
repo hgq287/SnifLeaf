@@ -164,36 +164,86 @@ public class GRDBManager: ObservableObject {
         }
     }
     
-    public func fetchLogs(limit: Int, offset: Int, searchText: String) async throws -> [LogEntry] {
+    /// Adds the list filters to a query. The search text is a substring match on
+    /// url, host, method and status code. The host is an exact match. Both apply together.
+    private func applyLogFilters(
+        to query: QueryInterfaceRequest<LogEntry>,
+        searchText: String,
+        host: String?
+    ) -> QueryInterfaceRequest<LogEntry> {
+        var query = query
+        if !searchText.isEmpty {
+            let pattern = "%" + searchText.lowercased() + "%"
+            query = query.filter(
+                LogEntry.Columns.url.like(pattern) ||
+                LogEntry.Columns.host.like(pattern) ||
+                LogEntry.Columns.method.like(pattern) ||
+                LogEntry.Columns.statusCode.like(pattern)
+            )
+        }
+        if let host {
+            query = query.filter(LogEntry.Columns.host == host)
+        }
+        return query
+    }
+
+    public func fetchLogs(limit: Int, offset: Int, searchText: String, host: String? = nil) async throws -> [LogEntry] {
         return try await dbPool.read { db in
-            var query = LogEntry.order(LogEntry.Columns.timestamp.desc).asRequest(of: LogEntry.self)
-
-            if !searchText.isEmpty {
-                let pattern = "%" + searchText.lowercased() + "%"
-                query = query.filter(
-                    LogEntry.Columns.url.like(pattern) ||
-                    LogEntry.Columns.host.like(pattern) ||
-                    LogEntry.Columns.method.like(pattern) ||
-                    LogEntry.Columns.statusCode.like(pattern)
-                )
-            }
-
+            let query = self.applyLogFilters(
+                to: LogEntry.order(LogEntry.Columns.timestamp.desc),
+                searchText: searchText,
+                host: host
+            )
             return try query.limit(limit, offset: offset).fetchAll(db)
         }
     }
-    public func fetchLogsCount(searchText: String) async throws -> Int {
+
+    public func fetchLogsCount(searchText: String, host: String? = nil) async throws -> Int {
         return try await dbPool.read { db in
-            var query = LogEntry.all()
-            if !searchText.isEmpty {
-                let pattern = "%" + searchText.lowercased() + "%"
-                query = query.filter(
-                    LogEntry.Columns.url.like(pattern) ||
-                    LogEntry.Columns.host.like(pattern) ||
-                    LogEntry.Columns.method.like(pattern) ||
-                    LogEntry.Columns.statusCode.like(pattern)
-                )
-            }
+            let query = self.applyLogFilters(to: LogEntry.all(), searchText: searchText, host: host)
             return try query.fetchCount(db)
+        }
+    }
+
+    /// Totals over all stored logs, done in one SQL query so no rows or bodies are loaded.
+    public func fetchLogSummary() async throws -> (
+        total: Int, success: Int, redirect: Int, clientError: Int, serverError: Int, averageLatency: Double
+    ) {
+        return try await dbPool.read { db in
+            let sql = """
+                SELECT
+                    COUNT(*) AS total,
+                    COALESCE(SUM(statusCode BETWEEN 200 AND 299), 0) AS success,
+                    COALESCE(SUM(statusCode BETWEEN 300 AND 399), 0) AS redirect,
+                    COALESCE(SUM(statusCode BETWEEN 400 AND 499), 0) AS clientError,
+                    COALESCE(SUM(statusCode BETWEEN 500 AND 599), 0) AS serverError,
+                    COALESCE(AVG(latency), 0) AS averageLatency
+                FROM \(LogEntry.databaseTableName)
+                """
+            guard let row = try Row.fetchOne(db, sql: sql) else {
+                return (0, 0, 0, 0, 0, 0)
+            }
+            return (
+                row["total"], row["success"], row["redirect"],
+                row["clientError"], row["serverError"], row["averageLatency"]
+            )
+        }
+    }
+
+    /// The hosts with the most logs, most first. Ties are sorted by host name.
+    public func fetchTopHosts(limit: Int) async throws -> [(host: String, count: Int)] {
+        return try await dbPool.read { db in
+            let sql = """
+                SELECT host, COUNT(*) AS count
+                FROM \(LogEntry.databaseTableName)
+                WHERE host IS NOT NULL AND host != ''
+                GROUP BY host
+                ORDER BY count DESC, host ASC
+                LIMIT ?
+                """
+            return try Row.fetchAll(db, sql: sql, arguments: [limit]).map { row in
+                (host: row["host"], count: row["count"])
+            }
         }
     }
     

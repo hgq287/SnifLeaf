@@ -14,7 +14,8 @@ struct SnifLeafApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .environmentObject(appState) 
+                .environmentObject(appState)
+                .appTheme()
         }
     }
 }

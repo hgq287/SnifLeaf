@@ -10,55 +10,60 @@ import SnifLeafCore
 
 struct ContentView: View {
     @EnvironmentObject var appState: AppState
+    @Environment(\.theme) private var theme
 
     @State private var selectedTab: SidebarTab = .liveLogs
 
-    enum SidebarTab: String, CaseIterable, Identifiable {
-        case liveLogs = "Live Logs"
-        case benchmarks = "Benchmarks"
-        case anomalies = "AI Anomous Detection"
-        case proxyControl = "Proxy Control"
-        case settings = "Settings"
-
-        var id: String { self.rawValue }
-
-        var systemImage: String {
-            switch self {
-            case .liveLogs: return "network"
-            case .benchmarks: return "chart.bar.fill"
-            case .anomalies: return "exclamationmark.triangle.fill"
-            case .proxyControl: return "hammer.fill"
-            case .settings: return "gearshape.fill"
-            }
-        }
-    }
-
     var body: some View {
-        NavigationView {
-            List(selection: $selectedTab) {
-                ForEach(SidebarTab.allCases) { tab in
-                    NavigationLink(destination: destinationView(for: tab)) {
-                        Label(tab.rawValue, systemImage: tab.systemImage)
-                            .font(.body)
-                            .padding(.vertical, 4)
-                    }
-                    .tag(tab)
-                }
-            }
-            .listStyle(.sidebar)
-            .frame(minWidth: 200)
-            .navigationTitle("SnifLeaf")
-            .toolbar {
-                ToolbarItem(placement: .navigation) {
-                    Button(action: toggleSidebar) {
-                        Image(systemName: "sidebar.leading")
+        VStack(spacing: 0) {
+            NavigationView {
+                SidebarView(
+                    selection: $selectedTab,
+                    logList: appState.logListInteractor,
+                    anomalies: appState.amomaliesInteractor,
+                    traffic: appState.trafficSummaryInteractor
+                )
+                .frame(minWidth: 200)
+                .navigationTitle("SnifLeaf")
+                .toolbar {
+                    ToolbarItem(placement: .navigation) {
+                        Button(action: toggleSidebar) {
+                            Image(systemName: "sidebar.leading")
+                        }
                     }
                 }
+
+                destinationView(for: selectedTab)
             }
 
-            destinationView(for: selectedTab)
+            // Spans the full window width, under both the sidebar and the content.
+            StatusBarView(traffic: appState.trafficSummaryInteractor)
         }
-        
+        // The title bar shows its own screen title and subtitle instead of the window title.
+        .toolbar(removing: .title)
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                SceneTitleView(
+                    tab: selectedTab,
+                    logList: appState.logListInteractor,
+                    proxy: appState.proxyManager
+                )
+            }
+            .sharedBackgroundVisibility(.hidden)
+
+            ToolbarItem(placement: .principal) {
+                CaptureControl(
+                    proxy: appState.proxyManager,
+                    traffic: appState.trafficSummaryInteractor
+                )
+            }
+            .sharedBackgroundVisibility(.hidden)
+
+            ToolbarItem(placement: .primaryAction) {
+                AppearanceMenu()
+            }
+        }
+        .toolbarBackground(theme.bgWindow, for: .windowToolbar)
         .onAppear {
             // Initialize the app state and start necessary processes
             appState.startup()
@@ -68,7 +73,6 @@ struct ContentView: View {
             appState.shutdown()
         }
     }
-       
 
     @ViewBuilder
     private func destinationView(for tab: SidebarTab) -> some View {
@@ -76,7 +80,6 @@ struct ContentView: View {
         case .liveLogs:
             LogListView()
                 .environmentObject(appState.logListInteractor)
-            // Tab mới cho Benchmarks
         case .benchmarks:
             BenchmarkView()
                 .tabItem { Label("Benchmarks", systemImage: "chart.bar.fill") }
@@ -90,7 +93,7 @@ struct ContentView: View {
             SettingsView()
         }
     }
-    
+
     private func toggleSidebar() {
         #if os(macOS)
         NSApp.keyWindow?.firstResponder?.tryToPerform(#selector(NSSplitViewController.toggleSidebar(_:)), with: nil)
@@ -103,5 +106,6 @@ struct ContentView_Previews: PreviewProvider {
     static var previews: some View {
         ContentView()
             .environmentObject(AppState())
+            .appTheme()
     }
 }

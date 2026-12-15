@@ -36,6 +36,10 @@ public final class AppState: ObservableObject {
 
     private var benchmarkInteractor: BenchmarkInteractor!
     private var cancellables = Set<AnyCancellable>()
+    #if DEBUG
+    // Fake live logs for trying the new requests banner. Off unless the environment asks for it.
+    private var debugLiveLogFeed: AnyCancellable?
+    #endif
 
     public init() {
         let dbManager = GRDBManager.shared
@@ -91,6 +95,10 @@ public final class AppState: ObservableObject {
                 self?.benchmarkInteractor.fetchBenchmarks()
             }
             .store(in: &cancellables)
+
+        #if DEBUG
+        debugLiveLogFeed = DebugLiveLogFeed.startIfRequested(sending: newLogSubject)
+        #endif
 
         print("AppState: All core components and interactors initialized.")
     }

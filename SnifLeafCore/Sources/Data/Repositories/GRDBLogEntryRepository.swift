@@ -16,13 +16,13 @@ public final class GRDBLogEntryRepository: LogEntryRepository, LogEntryWriter {
         self.manager = manager
     }
 
-    public func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?, sort: LogSortOrder) async throws -> [SnifLeafDomain.LogEntry] {
-        let coreLogs = try await manager.fetchLogs(limit: limit, offset: offset, searchText: searchText, host: host, sort: sort)
+    public func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?, filter: LogQueryFilter, sort: LogSortOrder) async throws -> [SnifLeafDomain.LogEntry] {
+        let coreLogs = try await manager.fetchLogs(limit: limit, offset: offset, searchText: searchText, host: host, filter: filter, sort: sort)
         return coreLogs.map { $0.toDomain() }
     }
 
-    public func fetchLogsCount(searchText: String, host: String?) async throws -> Int {
-        try await manager.fetchLogsCount(searchText: searchText, host: host)
+    public func fetchLogsCount(searchText: String, host: String?, filter: LogQueryFilter) async throws -> Int {
+        try await manager.fetchLogsCount(searchText: searchText, host: host, filter: filter)
     }
 
     public func fetchLogSummary() async throws -> LogSummary {

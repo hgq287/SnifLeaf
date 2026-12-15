@@ -38,10 +38,10 @@ private final class MockCategorizeAndStoreLogUseCase: CategorizeAndStoreLogUseCa
 }
 
 private final class MockLogEntryRepository: LogEntryRepository, LogEntryWriter {
-    func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?, sort: LogSortOrder) async throws -> [SnifLeafDomain.LogEntry] {
+    func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?, filter: LogQueryFilter, sort: LogSortOrder) async throws -> [SnifLeafDomain.LogEntry] {
         []
     }
-    func fetchLogsCount(searchText: String, host: String?) async throws -> Int { 0 }
+    func fetchLogsCount(searchText: String, host: String?, filter: LogQueryFilter) async throws -> Int { 0 }
     func fetchLogSummary() async throws -> LogSummary { .empty }
     func fetchTopHosts(limit: Int) async throws -> [HostLogCount] { [] }
     func insert(_ log: SnifLeafDomain.LogEntry) async throws {}

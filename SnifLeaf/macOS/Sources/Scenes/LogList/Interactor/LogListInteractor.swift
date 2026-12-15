@@ -27,6 +27,25 @@ public final class LogListInteractor: ObservableObject {
     @Published public var hostFilter: String?
     /// The order of the list. It is applied in the database, so every page follows it.
     @Published public private(set) var sortOrder: LogSortOrder = .newestFirst
+    /// The method and status chips that are on. Applied in the database, like the host filter.
+    @Published public var chipFilter: LogQueryFilter = .none
+    /// New logs the user has not seen yet, shown as the "N new requests" banner.
+    @Published private(set) var newRequests = NewRequestsBanner()
+    /// Whether the Clear All Logs confirmation is open. Set by requestClearAll().
+    @Published public var isClearConfirmationShown = false
+    /// How many logs the confirmation says will be removed: all stored logs, not only the filtered ones.
+    @Published public private(set) var clearConfirmationCount = 0
+
+    /// Set by the list while it scrolls. Not published, because it changes on every scroll step.
+    var isListAtTop = true {
+        didSet {
+            guard isListAtTop, !oldValue else { return }
+            newRequests.reachedTop(isDefaultSort: sortOrder == .newestFirst)
+        }
+    }
+    /// The search text of the rows on screen. The typed text waits for a short pause and
+    /// needs two letters, so live logs are matched against what was really searched.
+    private var appliedSearchText = ""
 
     private var itemsPerPage: Int = 50
     private var loadedOffset: Int = 0
@@ -56,6 +75,13 @@ public final class LogListInteractor: ObservableObject {
             .sink { [weak self] _ in self?.resetAndLoadLogs() }
             .store(in: &cancellables)
 
+        $chipFilter
+            .dropFirst()
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.resetAndLoadLogs() }
+            .store(in: &cancellables)
+
         $sortOrder
             .dropFirst()
             .removeDuplicates()
@@ -67,10 +93,15 @@ public final class LogListInteractor: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] newLog in
                 guard let self = self else { return }
-                // A new log from another host does not belong in a host-filtered list.
-                if let host = self.hostFilter, newLog.host != host { return }
+                // A new log that the search or a filter would hide does not belong in the list.
+                guard self.belongsInList(newLog) else { return }
                 guard !self.logs.contains(where: { $0.id == newLog.id }) else { return }
                 self.totalLogsCount += 1
+                // Counted before the insert, while the list still knows if the user is at the top.
+                self.newRequests.logArrived(
+                    isAtTop: self.isListAtTop,
+                    isDefaultSort: self.sortOrder == .newestFirst
+                )
                 // Only the newest first order has a fixed place for a new log: the top.
                 // With any other order the log is not added to the list, so nothing moves.
                 // It shows up after the next reload, and the count still goes up.
@@ -109,10 +140,76 @@ public final class LogListInteractor: ObservableObject {
         sortOrder = .newestFirst
     }
 
-    /// Removes the search text and the host filter, so all logs show again.
+    /// Removes the search text, the host filter and the method and status chips, so all logs show again.
     public func clearFilters() {
         searchText = ""
         hostFilter = nil
+        chipFilter = .none
+    }
+
+    /// Whether a host, method or status filter is on. The search text is not counted.
+    public var hasActiveFilters: Bool {
+        hostFilter != nil || !chipFilter.isEmpty
+    }
+
+    /// Escape in the log list: clears the search first, then the filters.
+    /// Returns false when there was nothing to clear.
+    @discardableResult
+    public func handleEscape() -> Bool {
+        switch LogListKeyboard.escapeAction(searchText: searchText, hasFilters: hasActiveFilters) {
+        case .clearSearch:
+            searchText = ""
+            return true
+        case .clearFilters:
+            hostFilter = nil
+            chipFilter = .none
+            return true
+        case .nothing:
+            return false
+        }
+    }
+
+    /// The user clicked the new requests banner. Clears the count, goes back to newest
+    /// first when needed, and tells the list whether it must scroll to the top.
+    func showNewRequests() -> NewRequestsBanner.ShowAction {
+        let action = newRequests.show(isDefaultSort: sortOrder == .newestFirst)
+        if action == .resetSortAndScrollToTop {
+            resetSort()
+        }
+        return action
+    }
+
+    /// Asks before clearing: reads how many logs are stored, then opens the confirmation.
+    /// Nothing happens when there are no logs. The real clear only runs from confirmClearAll().
+    public func requestClearAll() {
+        Task { @MainActor in
+            let count = (try? await logRepository.fetchLogsCount(searchText: "", host: nil, filter: .none)) ?? logs.count
+            guard count > 0 else { return }
+            clearConfirmationCount = count
+            isClearConfirmationShown = true
+        }
+    }
+
+    /// Runs after the user confirmed in the dialog.
+    public func confirmClearAll() {
+        isClearConfirmationShown = false
+        deleteAllLogs()
+    }
+
+    // The same rules as the database query, for a log that arrives live.
+    private func belongsInList(_ log: SnifLeafDomain.LogEntry) -> Bool {
+        if let host = hostFilter, log.host != host { return false }
+        guard chipFilter.matches(method: log.method, statusCode: log.statusCode) else { return false }
+        return Self.matchesSearch(log, text: appliedSearchText)
+    }
+
+    // Like the SQL LIKE in the repository: a substring match without case on url, host,
+    // method and status code.
+    private static func matchesSearch(_ log: SnifLeafDomain.LogEntry, text: String) -> Bool {
+        guard !text.isEmpty else { return true }
+        let needle = text.lowercased()
+        let fields = [log.url, log.host ?? "", log.method, String(log.statusCode)]
+        return fields.contains { $0.lowercased().contains(needle) }
     }
 
     private func resetAndLoadLogs() {
@@ -120,6 +217,8 @@ public final class LogListInteractor: ObservableObject {
         // The generation check below throws away results from the older request.
         loadGeneration += 1
         isLoading = false
+        appliedSearchText = searchText
+        newRequests.listReloaded()
         loadedOffset = 0
         logs = []
         hasMoreLogs = true
@@ -134,6 +233,7 @@ public final class LogListInteractor: ObservableObject {
         let generation = loadGeneration
         let searchText = self.searchText
         let host = self.hostFilter
+        let filter = self.chipFilter
         let sort = self.sortOrder
         let limit = itemsPerPage
 
@@ -144,6 +244,7 @@ public final class LogListInteractor: ObservableObject {
                     limit: limit,
                     searchText: searchText,
                     host: host,
+                    filter: filter,
                     sort: sort
                 )
                 await MainActor.run {
@@ -187,9 +288,10 @@ public final class LogListInteractor: ObservableObject {
         let generation = loadGeneration
         let searchText = self.searchText
         let host = self.hostFilter
+        let filter = self.chipFilter
         Task { @MainActor in
             do {
-                let count = try await logRepository.fetchLogsCount(searchText: searchText, host: host)
+                let count = try await logRepository.fetchLogsCount(searchText: searchText, host: host, filter: filter)
                 guard generation == self.loadGeneration else { return }
                 self.totalLogsCount = count
                 self.updateHasMoreLogsState()

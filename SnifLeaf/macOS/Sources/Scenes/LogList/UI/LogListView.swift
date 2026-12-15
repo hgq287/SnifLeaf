@@ -9,9 +9,16 @@ import SwiftUI
 import Shared
 import SnifLeafDomain
 
+/// Which part of Live Logs has keyboard focus.
+enum LogListFocus: Hashable {
+    case search
+    case table
+}
+
 struct LogListView: View {
     @EnvironmentObject var logListInteractor: LogListInteractor
 
+    @FocusState private var focus: LogListFocus?
     @State private var selectedLog: SnifLeafDomain.LogEntry?
     @State private var showingDetailSheet: Bool = false
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
@@ -21,15 +28,20 @@ struct LogListView: View {
                // The toolbar actions are not implemented yet, so keep them hidden.
                // CustomToolbarView stays in the project so each action can be added later.
 
-               LogListHeaderView(logListInteractor: logListInteractor)
-                   .frame(maxWidth: .infinity)
+               LogListHeaderView(
+                   logListInteractor: logListInteractor,
+                   focus: $focus,
+                   onMoveToTable: moveFocusToTable
+               )
+               .frame(maxWidth: .infinity)
 
                Divider()
 
                HSplitView {
                    LogListBodyView(
                        logListInteractor: logListInteractor,
-                       selectedLog: $selectedLog
+                       selectedLog: $selectedLog,
+                       focus: $focus
                    )
                    .frame(minWidth: 450)
                    .layoutPriority(1)
@@ -61,6 +73,16 @@ struct LogListView: View {
            
            .ignoresSafeArea(.container, edges: [])
            .navigationTitle("Live Network Logs")
+           // Escape clears the search first, then the filters. Open dialogs and menus
+           // handle Escape themselves before it gets here.
+           .onExitCommand {
+               logListInteractor.handleEscape()
+           }
+           // Lets the Command-F and Command-K menu items reach this screen.
+           .focusedSceneValue(\.logListCommands, LogListCommandActions(
+               focusSearch: { focus = .search },
+               clearAllLogs: { logListInteractor.requestClearAll() }
+           ))
            .sheet(isPresented: $showingDetailSheet) {
                if let log = selectedLog {
                    LogDetailView(log: log)
@@ -68,6 +90,16 @@ struct LogListView: View {
                }
            }
        }
+}
+
+extension LogListView {
+    // Down arrow in the search field: go to the table, and pick the first row if none is picked.
+    private func moveFocusToTable() {
+        if selectedLog == nil {
+            selectedLog = logListInteractor.logs.first
+        }
+        focus = .table
+    }
 }
 
 // MARK: - Preview (requires full composition root in production)

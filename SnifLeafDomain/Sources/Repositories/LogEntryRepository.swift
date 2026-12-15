@@ -10,10 +10,11 @@ import Foundation
 public protocol LogEntryRepository: AnyObject {
     /// Loads one page of logs in the given sort order.
     /// `searchText` is a substring match. `host`, when set, keeps only logs whose host is exactly that value.
-    /// Both filters apply together. The sort is done in the database, so pages stay correct across all rows.
-    func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?, sort: LogSortOrder) async throws -> [LogEntry]
+    /// `filter` holds the method and status chips. All filters apply together.
+    /// The sort is done in the database, so pages stay correct across all rows.
+    func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?, filter: LogQueryFilter, sort: LogSortOrder) async throws -> [LogEntry]
     /// Counts logs with the same filters as `fetchLogs`.
-    func fetchLogsCount(searchText: String, host: String?) async throws -> Int
+    func fetchLogsCount(searchText: String, host: String?, filter: LogQueryFilter) async throws -> Int
     /// Totals over all stored logs, computed in the database.
     func fetchLogSummary() async throws -> LogSummary
     /// The hosts with the most stored logs, most first.
@@ -23,6 +24,15 @@ public protocol LogEntryRepository: AnyObject {
 }
 
 public extension LogEntryRepository {
+    /// No method or status filter.
+    func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?, sort: LogSortOrder) async throws -> [LogEntry] {
+        try await fetchLogs(limit: limit, offset: offset, searchText: searchText, host: host, filter: .none, sort: sort)
+    }
+
+    func fetchLogsCount(searchText: String, host: String?) async throws -> Int {
+        try await fetchLogsCount(searchText: searchText, host: host, filter: .none)
+    }
+
     /// Newest first, the order used before sorting was added.
     func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?) async throws -> [LogEntry] {
         try await fetchLogs(limit: limit, offset: offset, searchText: searchText, host: host, sort: .newestFirst)

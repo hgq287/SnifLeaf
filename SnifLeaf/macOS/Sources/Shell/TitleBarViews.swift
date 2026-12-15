@@ -46,10 +46,11 @@ struct SceneTitleView: View {
     private var subtitle: String {
         switch tab {
         case .liveLogs:
-            // totalLogsCount already follows the search text and the host filter,
-            // so this is the number of rows the list can show.
+            // totalLogsCount already follows the search text, the host filter and the
+            // method and status chips, so this is the number of rows the list can show.
+            // A chip narrows the list like a search does, so both read as "matching".
             let total = logList.totalLogsCount
-            let isSearching = !logList.searchText.isEmpty
+            let isSearching = !logList.searchText.isEmpty || !logList.chipFilter.isEmpty
             switch (logList.hostFilter, isSearching) {
             case (let host?, true):
                 return "\(total.formatted()) matching from \(host)"

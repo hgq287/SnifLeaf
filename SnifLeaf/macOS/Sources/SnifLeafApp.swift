@@ -17,5 +17,8 @@ struct SnifLeafApp: App {
                 .environmentObject(appState)
                 .appTheme()
         }
+        .commands {
+            LogListCommands()
+        }
     }
 }

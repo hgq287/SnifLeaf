@@ -166,11 +166,13 @@ public class GRDBManager: ObservableObject {
     }
     
     /// Adds the list filters to a query. The search text is a substring match on
-    /// url, host, method and status code. The host is an exact match. Both apply together.
+    /// url, host, method and status code. The host is an exact match. The method and
+    /// status chips come from LogFilterSQL. All of them apply together.
     private func applyLogFilters(
         to query: QueryInterfaceRequest<LogEntry>,
         searchText: String,
-        host: String?
+        host: String?,
+        filter: LogQueryFilter
     ) -> QueryInterfaceRequest<LogEntry> {
         var query = query
         if !searchText.isEmpty {
@@ -185,6 +187,9 @@ public class GRDBManager: ObservableObject {
         if let host {
             query = query.filter(LogEntry.Columns.host == host)
         }
+        if let clause = LogFilterSQL.clause(for: filter) {
+            query = query.filter(sql: clause.sql, arguments: clause.statementArguments)
+        }
         return query
     }
 
@@ -193,13 +198,15 @@ public class GRDBManager: ObservableObject {
         offset: Int,
         searchText: String,
         host: String? = nil,
+        filter: LogQueryFilter = .none,
         sort: LogSortOrder = .newestFirst
     ) async throws -> [LogEntry] {
         return try await dbPool.read { db in
             let query = self.applyLogFilters(
                 to: LogEntry.all().order(self.orderings(for: sort)),
                 searchText: searchText,
-                host: host
+                host: host,
+                filter: filter
             )
             return try query.limit(limit, offset: offset).fetchAll(db)
         }
@@ -226,9 +233,9 @@ public class GRDBManager: ObservableObject {
         return [expression.desc, LogEntry.Columns.id.desc]
     }
 
-    public func fetchLogsCount(searchText: String, host: String? = nil) async throws -> Int {
+    public func fetchLogsCount(searchText: String, host: String? = nil, filter: LogQueryFilter = .none) async throws -> Int {
         return try await dbPool.read { db in
-            let query = self.applyLogFilters(to: LogEntry.all(), searchText: searchText, host: host)
+            let query = self.applyLogFilters(to: LogEntry.all(), searchText: searchText, host: host, filter: filter)
             return try query.fetchCount(db)
         }
     }

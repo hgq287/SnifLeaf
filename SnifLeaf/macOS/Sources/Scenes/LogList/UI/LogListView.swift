@@ -20,8 +20,10 @@ struct LogListView: View {
 
     @FocusState private var focus: LogListFocus?
     @State private var selectedLog: SnifLeafDomain.LogEntry?
-    @State private var showingDetailSheet: Bool = false
-    @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    // The inspector tab stays the same when another row is selected.
+    @State private var inspectorTab: InspectorTab = .summary
+    // Shared with the title bar button and the View menu, and kept between launches.
+    @AppStorage(InspectorStorageKey.hidden) private var isInspectorHidden = false
 
     var body: some View {
            VStack(spacing: 0) {
@@ -46,24 +48,16 @@ struct LogListView: View {
                    .frame(minWidth: 450)
                    .layoutPriority(1)
 
-  
-                   Group {
-                       if let log = selectedLog {
-                           LogDetailView(log: log)
-                               .frame(minWidth: 300)
-                       } else {
-                           EmptyDetailView()
-                               .frame(maxWidth: 300, maxHeight: .infinity)
-                               .foregroundColor(.secondary)
-                               .padding()
-                               .multilineTextAlignment(.center)
-                               .overlay(
-                                   Text("Select a log to view details")
-                                       .font(.headline)
-                                       .foregroundColor(.gray)
-                               )
-                           
+                   if !isInspectorHidden {
+                       Group {
+                           if let log = selectedLog {
+                               LogDetailView(log: log, tab: $inspectorTab)
+                           } else {
+                               EmptyDetailView()
+                           }
                        }
+                       // The same limits with or without a selection, so the divider does not jump.
+                       .frame(minWidth: 300, idealWidth: 400, maxWidth: 640, maxHeight: .infinity)
                    }
                }
                .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -78,16 +72,17 @@ struct LogListView: View {
            .onExitCommand {
                logListInteractor.handleEscape()
            }
-           // Lets the Command-F and Command-K menu items reach this screen.
+           // Lets the Command-F, Command-K and Command-I menu items reach this screen.
            .focusedSceneValue(\.logListCommands, LogListCommandActions(
                focusSearch: { focus = .search },
-               clearAllLogs: { logListInteractor.requestClearAll() }
+               clearAllLogs: { logListInteractor.requestClearAll() },
+               toggleInspector: { isInspectorHidden.toggle() },
+               isInspectorHidden: isInspectorHidden
            ))
-           .sheet(isPresented: $showingDetailSheet) {
-               if let log = selectedLog {
-                   LogDetailView(log: log)
-                       .frame(minWidth: 600, minHeight: 700)
-               }
+           // After a reload, drop a selection that no longer belongs to the list.
+           .onChange(of: logListInteractor.completedReloads) {
+               guard let log = selectedLog, !logListInteractor.keepsSelection(log) else { return }
+               selectedLog = nil
            }
        }
 }

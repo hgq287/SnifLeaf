@@ -27,6 +27,8 @@ public final class AppState: ObservableObject {
     // MARK: - Benchmark state
     @Published public var categoryBenchmarks: [SnifLeafDomain.BenchmarkMetrics] = []
     @Published public var endpointBenchmarks: [SnifLeafDomain.BenchmarkMetrics] = []
+    /// Every request in the selected time range, for the summary cards and the latency distribution.
+    @Published public var latencySamples: [SnifLeafDomain.LatencySample] = []
     @Published public var selectedDimension: BenchmarkDimension = .category
     @Published public var selectedTimeRange: TimeRange = .last7Days
     @Published public var categoryMetrics: [SnifLeafDomain.TrafficCategory: SnifLeafDomain.BenchmarkMetrics] = [:]

@@ -13,6 +13,11 @@ struct ContentView: View {
     @Environment(\.theme) private var theme
 
     @State private var selectedTab: SidebarTab = .liveLogs
+    // Kept for the life of the window, so the proxy console still has its lines after
+    // the user visits other screens.
+    @StateObject private var proxyConsole = ProxyConsoleRecorder()
+    // The same saved value LogListView reads, so the button and the screen always agree.
+    @AppStorage(InspectorStorageKey.hidden) private var isInspectorHidden = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -62,9 +67,24 @@ struct ContentView: View {
             ToolbarItem(placement: .primaryAction) {
                 AppearanceMenu()
             }
+
+            // Only Live Logs has an inspector, so the button shows only there.
+            if selectedTab == .liveLogs {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        isInspectorHidden.toggle()
+                    } label: {
+                        Image(systemName: "sidebar.trailing")
+                    }
+                    .help(isInspectorHidden ? "Show Inspector (Command-I)" : "Hide Inspector (Command-I)")
+                    .accessibilityLabel(isInspectorHidden ? "Show Inspector" : "Hide Inspector")
+                }
+            }
         }
         .toolbarBackground(theme.bgWindow, for: .windowToolbar)
         .onAppear {
+            // Listen before startup, so the first lines from mitmdump are not missed.
+            proxyConsole.attach(to: appState.proxyManager)
             // Initialize the app state and start necessary processes
             appState.startup()
         }
@@ -89,6 +109,7 @@ struct ContentView: View {
         case .proxyControl:
             ProxyControlView()
                 .environmentObject(appState.proxyManager)
+                .environmentObject(proxyConsole)
         case .settings:
             SettingsView()
         }

@@ -20,4 +20,8 @@ public final class GRDBBenchmarkRepository: BenchmarkRepository {
     public func fetchEndpointBenchmarks(since startDate: Date?, filterByUrlContains: String?) async throws -> [SnifLeafDomain.BenchmarkMetrics] {
         try await benchmarkService.fetchEndpointBenchmarks(since: startDate, filterByUrlContains: filterByUrlContains)
     }
+
+    public func fetchLatencySamples(since startDate: Date?) async throws -> [SnifLeafDomain.LatencySample] {
+        try await benchmarkService.fetchLatencySamples(since: startDate)
+    }
 }

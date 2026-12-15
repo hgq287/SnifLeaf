@@ -35,6 +35,9 @@ public final class LogListInteractor: ObservableObject {
     @Published public var isClearConfirmationShown = false
     /// How many logs the confirmation says will be removed: all stored logs, not only the filtered ones.
     @Published public private(set) var clearConfirmationCount = 0
+    /// Goes up each time the first page of a fresh load has arrived, so views can check
+    /// that their selection still belongs to the list.
+    @Published public private(set) var completedReloads = 0
 
     /// Set by the list while it scrolls. Not published, because it changes on every scroll step.
     var isListAtTop = true {
@@ -197,6 +200,16 @@ public final class LogListInteractor: ObservableObject {
     }
 
     // The same rules as the database query, for a log that arrives live.
+    /// Whether the inspector should keep showing this log after a reload.
+    /// See InspectorSelectionPolicy for the rules.
+    func keepsSelection(_ log: SnifLeafDomain.LogEntry) -> Bool {
+        InspectorSelectionPolicy.keepsSelection(
+            isInList: logs.contains { $0.id == log.id },
+            matchesFilters: belongsInList(log),
+            totalCount: totalLogsCount
+        )
+    }
+
     private func belongsInList(_ log: SnifLeafDomain.LogEntry) -> Bool {
         if let host = hostFilter, log.host != host { return false }
         guard chipFilter.matches(method: log.method, statusCode: log.statusCode) else { return false }
@@ -251,6 +264,7 @@ public final class LogListInteractor: ObservableObject {
                     guard generation == self.loadGeneration else { return }
                     if clearExisting {
                         self.logs = fetchedLogs
+                        self.completedReloads += 1
                     } else {
                         let existingIds = Set(self.logs.compactMap { $0.id })
                         let unique = fetchedLogs.filter { log in

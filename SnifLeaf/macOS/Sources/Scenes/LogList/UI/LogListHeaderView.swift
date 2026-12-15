@@ -4,33 +4,123 @@
 //
 //  Created by Hg Q. on 27/6/25.
 //
+//  The filter bar above the log table: search, method and status chips,
+//  the host filter chip and Clear All Logs.
+//
 
 import SwiftUI
+import SnifLeafDomain
 
 struct LogListHeaderView: View {
     @ObservedObject var logListInteractor: LogListInteractor
+    var focus: FocusState<LogListFocus?>.Binding
+    /// Down arrow in the search field moves to the table and selects a row.
+    var onMoveToTable: () -> Void
+
+    @Environment(\.theme) private var theme
 
     var body: some View {
-        HStack {
-
-            Image(systemName: "magnifyingglass")
-                .foregroundColor(.gray)
-
-            TextField("Search logs...", text: $logListInteractor.searchText)
-                .textFieldStyle(.roundedBorder)
-                .frame(maxWidth: 300)
-
-            Spacer()
-
-            Button("Clear All Logs") {
-                logListInteractor.deleteAllLogs()
+        // One line when the window is wide enough, otherwise the chips get their own line.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                searchField
+                separator
+                LogFilterChipsView(logListInteractor: logListInteractor)
+                    .fixedSize()
+                Spacer(minLength: 8)
+                clearButton
             }
-            .buttonStyle(.bordered)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    searchField
+                    Spacer(minLength: 8)
+                    clearButton
+                }
+                LogFilterChipsView(logListInteractor: logListInteractor)
+            }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal)
+        .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(Color.secondary.opacity(0.1))
-        .cornerRadius(0)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.bgContent)
+        .confirmationDialog(
+            "Clear all logs?",
+            isPresented: $logListInteractor.isClearConfirmationShown,
+            titleVisibility: .visible
+        ) {
+            Button("Clear All Logs", role: .destructive) {
+                logListInteractor.confirmClearAll()
+            }
+            // Return picks Cancel, so a stray key press never clears the logs.
+            Button("Cancel", role: .cancel) {}
+                .keyboardShortcut(.defaultAction)
+        } message: {
+            Text(clearMessage)
+        }
+    }
+
+    private var clearMessage: String {
+        let count = logListInteractor.clearConfirmationCount
+        let requests = count == 1 ? "1 captured request" : "\(count) captured requests"
+        return "This removes all \(requests) from SnifLeaf. You cannot undo this."
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 11))
+                .foregroundStyle(theme.text3)
+                .accessibilityHidden(true)
+
+            TextField("Search URL, method or status", text: $logListInteractor.searchText)
+                .textFieldStyle(.plain)
+                .font(.system(size: 12))
+                .focused(focus, equals: .search)
+                .onKeyPress(.downArrow) {
+                    onMoveToTable()
+                    return .handled
+                }
+
+            if !logListInteractor.searchText.isEmpty {
+                Button {
+                    logListInteractor.searchText = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(theme.text3)
+                }
+                .buttonStyle(.plain)
+                .help("Clear search")
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.horizontal, 8)
+        .frame(minWidth: 180, idealWidth: 260, maxWidth: 260)
+        .frame(height: 26)
+        .background(theme.bgInput, in: RoundedRectangle(cornerRadius: 6))
+        .overlay(
+            RoundedRectangle(cornerRadius: 6)
+                .strokeBorder(focus.wrappedValue == .search ? theme.lineFocus : theme.lineStrong, lineWidth: 1)
+        )
+    }
+
+    private var separator: some View {
+        Rectangle()
+            .fill(theme.line)
+            .frame(width: 1, height: 16)
+            .accessibilityHidden(true)
+    }
+
+    private var clearButton: some View {
+        Button(role: .destructive) {
+            logListInteractor.requestClearAll()
+        } label: {
+            Label("Clear All Logs", systemImage: "trash")
+                .font(.system(size: 12))
+                .foregroundStyle(theme.danger)
+        }
+        .buttonStyle(.bordered)
+        .help("Clear All Logs (Command-K)")
+        .fixedSize()
     }
 }

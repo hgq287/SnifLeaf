@@ -11,6 +11,7 @@ import SnifLeafDomain
 struct LogListBodyView: View {
     @ObservedObject var logListInteractor: LogListInteractor
     @Binding var selectedLog: SnifLeafDomain.LogEntry?
+    var focus: FocusState<LogListFocus?>.Binding
 
     // Remembers where the user is reading, so new logs at the top do not move the list.
     @State private var readingPosition = ReadingPosition()
@@ -20,6 +21,8 @@ struct LogListBodyView: View {
 
     // The user's column order, widths and hidden columns, saved between launches.
     @StateObject private var columnLayout = LogColumnLayoutStore()
+    // Set when the banner asked for the newest first order, so the list scrolls up after the reload.
+    @State private var scrollToTopAfterReload = false
 
     private var columns: [LogColumn] {
         LogColumn.resolved(layout: columnLayout.layout, tableWidth: tableWidth)
@@ -37,6 +40,14 @@ struct LogListBodyView: View {
                 },
                 layoutStore: columnLayout
             )
+
+            // Between the header and the rows, so it never covers a row.
+            if logListInteractor.newRequests.isVisible && emptyState == nil {
+                NewRequestsBannerView(title: logListInteractor.newRequests.title) {
+                    showNewRequests()
+                }
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
 
             if let emptyState {
                 LogListEmptyStateView(kind: emptyState) {
@@ -64,6 +75,7 @@ struct LogListBodyView: View {
                                 }
                                 .onTapGesture {
                                     selectedLog = log
+                                    focus.wrappedValue = .table
                                 }
                                 // Lets VoiceOver and other assistive tools select the row too.
                                 .accessibilityAction(.default) {
@@ -103,9 +115,34 @@ struct LogListBodyView: View {
                         geometry.contentOffset.y + geometry.contentInsets.top
                     } action: { _, offsetY in
                         readingPosition.offsetY = offsetY
+                        // Only a change between "at the top" and "scrolled down" is passed on,
+                        // so the interactor does not hear about every scroll step.
+                        let isAtTop = offsetY <= ReadingPosition.topTolerance
+                        if logListInteractor.isListAtTop != isAtTop {
+                            logListInteractor.isListAtTop = isAtTop
+                        }
                     }
                     .onChange(of: logListInteractor.logs.first?.id) { oldFirstID, newFirstID in
+                        if scrollToTopAfterReload, let newFirstID {
+                            scrollToTopAfterReload = false
+                            proxy.scrollTo(newFirstID, anchor: .top)
+                            return
+                        }
                         keepReadingPosition(oldFirstID: oldFirstID, newFirstID: newFirstID, proxy: proxy)
+                    }
+                    .onChange(of: scrollToTopRequest) {
+                        guard let firstID = logListInteractor.logs.first?.id else { return }
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            proxy.scrollTo(firstID, anchor: .top)
+                        }
+                    }
+                    // Up and Down move the selection. The inspector follows the selection.
+                    .focusable()
+                    .focused(focus, equals: .table)
+                    .focusEffectDisabled()
+                    .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+                        moveSelection(step: press.key == .upArrow ? -1 : 1, proxy: proxy)
+                        return .handled
                     }
                 }
             }
@@ -137,8 +174,33 @@ struct LogListBodyView: View {
     /// Which empty state to show, or nil when there are rows or a page is still loading.
     private var emptyState: LogListEmptyStateView.Kind? {
         guard logListInteractor.logs.isEmpty, !logListInteractor.isLoading else { return nil }
-        let isFiltering = !logListInteractor.searchText.isEmpty || logListInteractor.hostFilter != nil
+        let isFiltering = !logListInteractor.searchText.isEmpty || logListInteractor.hasActiveFilters
         return isFiltering ? .noMatches : .noLogs
+    }
+
+    // Asks the list to scroll to the first row. A counter, so every click counts.
+    @State private var scrollToTopRequest = 0
+
+    private func showNewRequests() {
+        switch logListInteractor.showNewRequests() {
+        case .scrollToTop:
+            scrollToTopRequest += 1
+        case .resetSortAndScrollToTop:
+            // The list reloads from the database in the new order. Scroll up once the first row is back.
+            scrollToTopAfterReload = true
+        }
+    }
+
+    private func moveSelection(step: Int, proxy: ScrollViewProxy) {
+        let logs = logListInteractor.logs
+        guard let nextID = LogListKeyboard.selection(
+            after: selectedLog?.id,
+            step: step,
+            in: logs.map { $0.id }
+        ), let next = logs.first(where: { $0.id == nextID }) else { return }
+        selectedLog = next
+        // No anchor: the list only scrolls when the row is out of view, by as little as it can.
+        proxy.scrollTo(nextID)
     }
 
     /// The search text as it is matched, used to highlight matches in the rows.
@@ -205,3 +267,48 @@ private final class ReadingPosition {
 }
 
 
+
+/// The "N new requests" strip between the table header and the rows. Clicking it shows them.
+struct NewRequestsBannerView: View {
+    let title: String
+    let action: () -> Void
+
+    @Environment(\.theme) private var theme
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "arrow.up")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(theme.accent)
+                Text(title)
+                    .foregroundStyle(theme.text1)
+                Text("Show")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(theme.accentText)
+                    .underline(isHovered)
+            }
+            .font(.system(size: 12))
+            .frame(maxWidth: .infinity)
+            .frame(height: 30)
+            .background(
+                LinearGradient(
+                    colors: [theme.accent.opacity(0.06), theme.accent.opacity(0.14), theme.accent.opacity(0.06)],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+            )
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(theme.accent.opacity(theme.isHighContrast ? 0.6 : 0.3))
+                    .frame(height: 1)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(title)
+        .accessibilityHint("Scrolls to the newest requests")
+    }
+}

@@ -14,6 +14,11 @@ struct LogListBodyView: View {
 
     // Remembers where the user is reading, so new logs at the top do not move the list.
     @State private var readingPosition = ReadingPosition()
+    // Width of the table, used to hide the Request size column when space is short.
+    @State private var tableWidth: CGFloat = 0
+    @Environment(\.theme) private var theme
+
+    private var columns: [LogColumn] { LogColumn.visible(in: tableWidth) }
 
     var body: some View {
         Group {
@@ -30,64 +35,76 @@ struct LogListBodyView: View {
                     description: Text("No logs found for your search query.")
                 )
             } else {
-                ScrollViewReader { proxy in
-                    List {
-                        ForEach(logListInteractor.logs) { log in
-                            LogRowFancyView(log: log)
-                                .onGeometryChange(for: CGRect.self) { geometry in
-                                    geometry.frame(in: .global)
-                                } action: { frame in
-                                    readingPosition.rowFrames[log.id] = frame
-                                }
-                                .onDisappear {
-                                    readingPosition.rowFrames[log.id] = nil
-                                }
-                                .onTapGesture {
-                                    selectedLog = log
-                                }
-                                .background(
-                                    selectedLog?.id == log.id ?
-                                        Color.accentColor.opacity(0.1) :
-                                        Color.clear
-                                )
-                                .cornerRadius(5)
-                                .listRowSeparator(.hidden)
-                                .listRowInsets(EdgeInsets(top: 2, leading: 10, bottom: 2, trailing: 10))
-//                                .transition(.move(edge: .top).combined(with: .opacity))
-                                .id(log.id)
-                        }
+                VStack(spacing: 0) {
+                    // The header is outside the scroll view, so it stays on top while the rows scroll.
+                    LogTableHeaderView(columns: columns)
 
-                        if logListInteractor.hasMoreLogs {
-                            ProgressView("Loading next page...")
-                                .onAppear {
-                                    logListInteractor.loadNextPage()
+                    ScrollViewReader { proxy in
+                        ScrollView(.vertical) {
+                            LazyVStack(spacing: 0) {
+                                ForEach(Array(logListInteractor.logs.enumerated()), id: \.element.id) { index, log in
+                                    LogTableRowView(
+                                        log: log,
+                                        columns: columns,
+                                        isSelected: selectedLog?.id == log.id,
+                                        isAlternate: index % 2 == 1
+                                    )
+                                    .onGeometryChange(for: CGRect.self) { geometry in
+                                        geometry.frame(in: .global)
+                                    } action: { frame in
+                                        readingPosition.rowFrames[log.id] = frame
+                                    }
+                                    .onDisappear {
+                                        readingPosition.rowFrames[log.id] = nil
+                                    }
+                                    .onTapGesture {
+                                        selectedLog = log
+                                    }
+                                    // Lets VoiceOver and other assistive tools select the row too.
+                                    .accessibilityAction(.default) {
+                                        selectedLog = log
+                                    }
+                                    .id(log.id)
                                 }
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
-                                .padding(.bottom, 24)
-                        } else if !logListInteractor.isLoading && !logListInteractor.logs.isEmpty {
-                            Text("End of Logs")
-                                .font(.caption)
-                                .foregroundColor(.gray)
-                                .frame(maxWidth: .infinity)
-                                .padding()
+
+                                if logListInteractor.hasMoreLogs {
+                                    ProgressView("Loading next page...")
+                                        .controlSize(.small)
+                                        .onAppear {
+                                            logListInteractor.loadNextPage()
+                                        }
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 12)
+                                        .padding(.bottom, 24)
+                                } else if !logListInteractor.isLoading && !logListInteractor.logs.isEmpty {
+                                    Text("End of Logs")
+                                        .font(.system(size: 11))
+                                        .foregroundStyle(theme.text3)
+                                        .frame(maxWidth: .infinity)
+                                        .frame(height: 40)
+                                }
+                            }
+                        }
+                        .onGeometryChange(for: CGRect.self) { geometry in
+                            geometry.frame(in: .global)
+                        } action: { frame in
+                            readingPosition.listFrame = frame
+                        }
+                        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                            geometry.contentOffset.y + geometry.contentInsets.top
+                        } action: { _, offsetY in
+                            readingPosition.offsetY = offsetY
+                        }
+                        .onChange(of: logListInteractor.logs.first?.id) { oldFirstID, newFirstID in
+                            keepReadingPosition(oldFirstID: oldFirstID, newFirstID: newFirstID, proxy: proxy)
                         }
                     }
-                    .listStyle(.plain)
-                    .animation(.interpolatingSpring(stiffness: 250, damping: 25), value: logListInteractor.logs)
-                    .onGeometryChange(for: CGRect.self) { geometry in
-                        geometry.frame(in: .global)
-                    } action: { frame in
-                        readingPosition.listFrame = frame
-                    }
-                    .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                        geometry.contentOffset.y + geometry.contentInsets.top
-                    } action: { _, offsetY in
-                        readingPosition.offsetY = offsetY
-                    }
-                    .onChange(of: logListInteractor.logs.first?.id) { oldFirstID, newFirstID in
-                        keepReadingPosition(oldFirstID: oldFirstID, newFirstID: newFirstID, proxy: proxy)
-                    }
+                }
+                .background(theme.bgContent)
+                .onGeometryChange(for: CGFloat.self) { geometry in
+                    geometry.size.width
+                } action: { width in
+                    tableWidth = width
                 }
             }
         }

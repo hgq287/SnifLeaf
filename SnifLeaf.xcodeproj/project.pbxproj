@@ -38,6 +38,8 @@
 		4E9B80AE2329D786E70AA992 /* Shared.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = FF5D5D9AF2FA040C6B20449D /* Shared.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		4FA21684DDE6EC141F92CB8B /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = AC2DC493C2BFBC0809EDCC4B /* GRDB */; };
 		5156942968FCBB35470F8F21 /* LogListBodyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B76C29A18A3AF4FF19FC41F /* LogListBodyView.swift */; };
+		CA6598A426AA0325CE81D678 /* LogTableColumn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 229D625F7538070BAE146D3F /* LogTableColumn.swift */; };
+		2B16D3DB4C61BB2B94D259D6 /* LogTableViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAD1E47EC1A1057EFED61C56 /* LogTableViews.swift */; };
 		557264F551B7D273B816C683 /* SnifLeafApplicationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AE400CEA1D3CAD740DC8DCA /* SnifLeafApplicationTests.swift */; };
 		56B217BD92C6F74DBDE111F6 /* Shared.h in Headers */ = {isa = PBXBuildFile; fileRef = 9BC62F9E4E6FB80459803164 /* Shared.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		6515024331082F22F55EC5A0 /* LogEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DD9F4CDF7BD82FA4A92B424 /* LogEntry.swift */; };
@@ -295,6 +297,8 @@
 		233D111C10F71F5855F9263E /* SnifLeafApplicationTests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = SnifLeafApplicationTests.xcconfig; sourceTree = "<group>"; };
 		24BFE040930E07F52D22280D /* LogEntryWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogEntryWriter.swift; sourceTree = "<group>"; };
 		2B76C29A18A3AF4FF19FC41F /* LogListBodyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogListBodyView.swift; sourceTree = "<group>"; };
+		229D625F7538070BAE146D3F /* LogTableColumn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogTableColumn.swift; sourceTree = "<group>"; };
+		FAD1E47EC1A1057EFED61C56 /* LogTableViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogTableViews.swift; sourceTree = "<group>"; };
 		2F8BF09FCD81374D6A9811CD /* SnifLeaf-iOS-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "SnifLeaf-iOS-Release.xcconfig"; sourceTree = "<group>"; };
 		30A73B4EAFEF863551378076 /* SnifLeafCore.docc */ = {isa = PBXFileReference; lastKnownFileType = folder.documentationcatalog; path = SnifLeafCore.docc; sourceTree = "<group>"; };
 		30CA05413857F2E945E2AE51 /* ProxyLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyLog.swift; sourceTree = "<group>"; };
@@ -1053,6 +1057,8 @@
 				2B76C29A18A3AF4FF19FC41F /* LogListBodyView.swift */,
 				6373791B24A55208A10FA98C /* LogListHeaderView.swift */,
 				212B36870483B04F7DF256DC /* LogListView.swift */,
+				229D625F7538070BAE146D3F /* LogTableColumn.swift */,
+				FAD1E47EC1A1057EFED61C56 /* LogTableViews.swift */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -1506,6 +1512,8 @@
 				A9442A7C6C6EAE4CC1564AAC /* LogDetailView.swift in Sources */,
 				1FA166A6827C59B50D0B36CE /* LogFilter.swift in Sources */,
 				5156942968FCBB35470F8F21 /* LogListBodyView.swift in Sources */,
+				CA6598A426AA0325CE81D678 /* LogTableColumn.swift in Sources */,
+				2B16D3DB4C61BB2B94D259D6 /* LogTableViews.swift in Sources */,
 				276BBB45CB68E5D774E560D0 /* LogListHeaderView.swift in Sources */,
 				D9231733E5F2D53F465369B5 /* LogListInteractor.swift in Sources */,
 				84099CC1CD88D1DE498C6BAA /* LogListView.swift in Sources */,

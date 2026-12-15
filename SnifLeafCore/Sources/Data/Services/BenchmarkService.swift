@@ -7,6 +7,7 @@
 
 import Foundation
 import GRDB // Import GRDB
+import SnifLeafDomain
 
 public class BenchmarkService {
     private let dbPool: DatabasePool
@@ -56,10 +57,14 @@ public class BenchmarkService {
 
                     // For P95, we still need to fetch individual latencies.
                     // Using QueryInterface for this sub-query is fine as it's a simple filter and select.
-                    let latenciesForCategory = try LogEntry.filter(
-                        LogEntry.Columns.trafficCategory == category &&
-                        (startDate == nil || LogEntry.Columns.timestamp >= startDate!)
-                    )
+                    // The date filter is added only when there is a date. The old single
+                    // expression unwrapped startDate even when it was nil, because SQL
+                    // operators do not skip the right side like Swift's || does.
+                    var latencyQuery = LogEntry.filter(LogEntry.Columns.trafficCategory == category)
+                    if let start = startDate {
+                        latencyQuery = latencyQuery.filter(LogEntry.Columns.timestamp >= start)
+                    }
+                    let latenciesForCategory = try latencyQuery
                     .select(LogEntry.Columns.latency)
                     .fetchAll(db)
                     .map { $0[LogEntry.Columns.latency] as Double }
@@ -81,6 +86,28 @@ public class BenchmarkService {
             }
         }
     
+    // MARK: - Fetch Latency Samples
+
+    /// The latency and status code of every request since the date, oldest first.
+    /// Only two small columns are read, so this stays quick even for large captures.
+    public func fetchLatencySamples(since startDate: Date?) async throws -> [SnifLeafDomain.LatencySample] {
+        try await dbPool.read { db in
+            var sql = "SELECT latency, statusCode FROM log_entries"
+            var arguments: StatementArguments = []
+            if let start = startDate {
+                sql += " WHERE timestamp >= ?"
+                arguments.append(contentsOf: [start])
+            }
+            sql += " ORDER BY timestamp"
+            return try Row.fetchAll(db, sql: sql, arguments: arguments).map { row in
+                SnifLeafDomain.LatencySample(
+                    latency: row["latency"] ?? 0,
+                    statusCode: row["statusCode"] ?? 0
+                )
+            }
+        }
+    }
+
     // MARK: - Fetch Endpoint Benchmarks
     public func fetchEndpointBenchmarks(since startDate: Date?, filterByUrlContains: String? = nil) async throws -> [BenchmarkMetrics] {
             try await dbPool.read { db in

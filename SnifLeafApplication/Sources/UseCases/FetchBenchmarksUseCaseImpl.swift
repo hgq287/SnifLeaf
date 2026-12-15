@@ -20,4 +20,8 @@ public final class FetchBenchmarksUseCaseImpl: FetchBenchmarksUseCase {
     public func fetchEndpointBenchmarks(since startDate: Date?, filterByUrlContains: String?) async throws -> [BenchmarkMetrics] {
         try await repository.fetchEndpointBenchmarks(since: startDate, filterByUrlContains: filterByUrlContains)
     }
+
+    public func fetchLatencySamples(since startDate: Date?) async throws -> [LatencySample] {
+        try await repository.fetchLatencySamples(since: startDate)
+    }
 }

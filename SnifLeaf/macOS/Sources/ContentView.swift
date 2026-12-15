@@ -13,6 +13,9 @@ struct ContentView: View {
     @Environment(\.theme) private var theme
 
     @State private var selectedTab: SidebarTab = .liveLogs
+    // Kept for the life of the window, so the proxy console still has its lines after
+    // the user visits other screens.
+    @StateObject private var proxyConsole = ProxyConsoleRecorder()
     // The same saved value LogListView reads, so the button and the screen always agree.
     @AppStorage(InspectorStorageKey.hidden) private var isInspectorHidden = false
 
@@ -80,6 +83,8 @@ struct ContentView: View {
         }
         .toolbarBackground(theme.bgWindow, for: .windowToolbar)
         .onAppear {
+            // Listen before startup, so the first lines from mitmdump are not missed.
+            proxyConsole.attach(to: appState.proxyManager)
             // Initialize the app state and start necessary processes
             appState.startup()
         }
@@ -104,6 +109,7 @@ struct ContentView: View {
         case .proxyControl:
             ProxyControlView()
                 .environmentObject(appState.proxyManager)
+                .environmentObject(proxyConsole)
         case .settings:
             SettingsView()
         }

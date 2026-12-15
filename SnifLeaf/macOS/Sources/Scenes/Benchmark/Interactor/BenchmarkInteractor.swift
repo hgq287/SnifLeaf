@@ -2,6 +2,8 @@
 //  BenchmarkInteractor.swift
 //  SnifLeaf-macOS
 //
+//  Loads the Benchmarks data for the chosen dimension and time range into AppState.
+//
 
 import Foundation
 import Combine
@@ -13,41 +15,57 @@ final class BenchmarkInteractor {
     private unowned let appState: AppState
     private let fetchBenchmarksUseCase: FetchBenchmarksUseCase
 
+    // Each load gets a number. A slow load that finishes after a newer one has started
+    // is dropped, so quick changes of the controls never show old numbers.
+    private var loadNumber = 0
+
     init(appState: AppState, fetchBenchmarksUseCase: FetchBenchmarksUseCase) {
         self.appState = appState
         self.fetchBenchmarksUseCase = fetchBenchmarksUseCase
     }
 
     func fetchBenchmarks() {
+        loadNumber += 1
+        let number = loadNumber
+        let dimension = appState.selectedDimension
+        let startDate = appState.selectedTimeRange.startDate()
+        let useCase = fetchBenchmarksUseCase
+
         appState.isLoadingBenchmarks = true
         appState.benchmarkErrorMessage = nil
 
         Task {
             do {
-                let startDate = appState.selectedTimeRange.startDate() ?? Date(timeIntervalSince1970: 0)
-                if appState.selectedDimension == .category {
-                    let metrics = try await fetchBenchmarksUseCase.fetchCategoryBenchmarks(since: startDate)
-                    await MainActor.run {
-                        self.appState.categoryBenchmarks = metrics
-                        self.appState.endpointMetrics = [:]
-                        self.appState.isLoadingBenchmarks = false
-                    }
-                } else {
-                    let metrics = try await fetchBenchmarksUseCase.fetchEndpointBenchmarks(
-                        since: startDate,
-                        filterByUrlContains: "google"
-                    )
-                    await MainActor.run {
-                        self.appState.endpointBenchmarks = metrics
-                        self.appState.categoryMetrics = [:]
-                        self.appState.isLoadingBenchmarks = false
-                    }
+                // The summary cards and the distribution need every request in the range,
+                // so the samples are loaded next to the grouped metrics.
+                async let samples = useCase.fetchLatencySamples(since: startDate)
+                let metrics: [BenchmarkMetrics]
+                switch dimension {
+                case .category:
+                    metrics = try await useCase.fetchCategoryBenchmarks(since: startDate)
+                case .endpoint:
+                    // All endpoints. An earlier version only showed URLs containing "google".
+                    metrics = try await useCase.fetchEndpointBenchmarks(since: startDate, filterByUrlContains: nil)
                 }
+                let loadedSamples = try await samples
+                guard number == loadNumber else { return }
+
+                // The other dimension's rows may be from another time range now, so they are
+                // dropped and loaded again when that dimension is chosen.
+                switch dimension {
+                case .category:
+                    appState.categoryBenchmarks = metrics
+                    appState.endpointBenchmarks = []
+                case .endpoint:
+                    appState.endpointBenchmarks = metrics
+                    appState.categoryBenchmarks = []
+                }
+                appState.latencySamples = loadedSamples
+                appState.isLoadingBenchmarks = false
             } catch {
-                await MainActor.run {
-                    self.appState.benchmarkErrorMessage = "Failed to load benchmarks: \(error.localizedDescription)"
-                    self.appState.isLoadingBenchmarks = false
-                }
+                guard number == loadNumber else { return }
+                appState.benchmarkErrorMessage = "Failed to load benchmarks: \(error.localizedDescription)"
+                appState.isLoadingBenchmarks = false
             }
         }
     }

@@ -21,93 +21,107 @@ struct LogListBodyView: View {
     private var columns: [LogColumn] { LogColumn.visible(in: tableWidth) }
 
     var body: some View {
-        Group {
-            if logListInteractor.logs.isEmpty && logListInteractor.searchText.isEmpty {
-                ContentUnavailableView(
-                    "No Logs Captured",
-                    systemImage: "network.slash",
-                    description: Text("Start the proxy to begin capturing network traffic.")
-                )
-            } else if logListInteractor.logs.isEmpty && !logListInteractor.searchText.isEmpty {
-                ContentUnavailableView(
-                    "No Matching Logs",
-                    systemImage: "magnifyingglass",
-                    description: Text("No logs found for your search query.")
-                )
+        VStack(spacing: 0) {
+            // The header is outside the scroll view, so it stays on top while the rows scroll.
+            // It also stays above the empty states, like in the design.
+            LogTableHeaderView(
+                columns: columns,
+                sortOrder: logListInteractor.sortOrder,
+                onSort: { key in
+                    logListInteractor.sort(by: key, ascendingFirst: key.ascendingFirst)
+                }
+            )
+
+            if let emptyState {
+                LogListEmptyStateView(kind: emptyState) {
+                    logListInteractor.clearFilters()
+                }
             } else {
-                VStack(spacing: 0) {
-                    // The header is outside the scroll view, so it stays on top while the rows scroll.
-                    LogTableHeaderView(columns: columns)
-
-                    ScrollViewReader { proxy in
-                        ScrollView(.vertical) {
-                            LazyVStack(spacing: 0) {
-                                ForEach(Array(logListInteractor.logs.enumerated()), id: \.element.id) { index, log in
-                                    LogTableRowView(
-                                        log: log,
-                                        columns: columns,
-                                        isSelected: selectedLog?.id == log.id,
-                                        isAlternate: index % 2 == 1
-                                    )
-                                    .onGeometryChange(for: CGRect.self) { geometry in
-                                        geometry.frame(in: .global)
-                                    } action: { frame in
-                                        readingPosition.rowFrames[log.id] = frame
-                                    }
-                                    .onDisappear {
-                                        readingPosition.rowFrames[log.id] = nil
-                                    }
-                                    .onTapGesture {
-                                        selectedLog = log
-                                    }
-                                    // Lets VoiceOver and other assistive tools select the row too.
-                                    .accessibilityAction(.default) {
-                                        selectedLog = log
-                                    }
-                                    .id(log.id)
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical) {
+                        LazyVStack(spacing: 0) {
+                            ForEach(Array(logListInteractor.logs.enumerated()), id: \.element.id) { index, log in
+                                LogTableRowView(
+                                    log: log,
+                                    columns: columns,
+                                    isSelected: selectedLog?.id == log.id,
+                                    isAlternate: index % 2 == 1,
+                                    highlightTerm: highlightTerm
+                                )
+                                .onGeometryChange(for: CGRect.self) { geometry in
+                                    geometry.frame(in: .global)
+                                } action: { frame in
+                                    readingPosition.rowFrames[log.id] = frame
                                 }
-
-                                if logListInteractor.hasMoreLogs {
-                                    ProgressView("Loading next page...")
-                                        .controlSize(.small)
-                                        .onAppear {
-                                            logListInteractor.loadNextPage()
-                                        }
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 12)
-                                        .padding(.bottom, 24)
-                                } else if !logListInteractor.isLoading && !logListInteractor.logs.isEmpty {
-                                    Text("End of Logs")
-                                        .font(.system(size: 11))
-                                        .foregroundStyle(theme.text3)
-                                        .frame(maxWidth: .infinity)
-                                        .frame(height: 40)
+                                .onDisappear {
+                                    readingPosition.rowFrames[log.id] = nil
                                 }
+                                .onTapGesture {
+                                    selectedLog = log
+                                }
+                                // Lets VoiceOver and other assistive tools select the row too.
+                                .accessibilityAction(.default) {
+                                    selectedLog = log
+                                }
+                                .id(log.id)
+                            }
+
+                            if logListInteractor.hasMoreLogs && !logListInteractor.logs.isEmpty {
+                                ProgressView("Loading next page...")
+                                    .controlSize(.small)
+                                    .onAppear {
+                                        logListInteractor.loadNextPage()
+                                    }
+                                    // A new id after every page, so onAppear runs again when the
+                                    // user reaches the end. Without it, a footer that was already on
+                                    // screen during a reload would never ask for the next page.
+                                    .id(logListInteractor.logs.count)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
+                                    .padding(.bottom, 24)
+                            } else if !logListInteractor.isLoading && !logListInteractor.logs.isEmpty {
+                                Text("End of Logs")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(theme.text3)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 40)
                             }
                         }
-                        .onGeometryChange(for: CGRect.self) { geometry in
-                            geometry.frame(in: .global)
-                        } action: { frame in
-                            readingPosition.listFrame = frame
-                        }
-                        .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                            geometry.contentOffset.y + geometry.contentInsets.top
-                        } action: { _, offsetY in
-                            readingPosition.offsetY = offsetY
-                        }
-                        .onChange(of: logListInteractor.logs.first?.id) { oldFirstID, newFirstID in
-                            keepReadingPosition(oldFirstID: oldFirstID, newFirstID: newFirstID, proxy: proxy)
-                        }
                     }
-                }
-                .background(theme.bgContent)
-                .onGeometryChange(for: CGFloat.self) { geometry in
-                    geometry.size.width
-                } action: { width in
-                    tableWidth = width
+                    .onGeometryChange(for: CGRect.self) { geometry in
+                        geometry.frame(in: .global)
+                    } action: { frame in
+                        readingPosition.listFrame = frame
+                    }
+                    .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                        geometry.contentOffset.y + geometry.contentInsets.top
+                    } action: { _, offsetY in
+                        readingPosition.offsetY = offsetY
+                    }
+                    .onChange(of: logListInteractor.logs.first?.id) { oldFirstID, newFirstID in
+                        keepReadingPosition(oldFirstID: oldFirstID, newFirstID: newFirstID, proxy: proxy)
+                    }
                 }
             }
         }
+        .background(theme.bgContent)
+        .onGeometryChange(for: CGFloat.self) { geometry in
+            geometry.size.width
+        } action: { width in
+            tableWidth = width
+        }
+    }
+
+    /// Which empty state to show, or nil when there are rows or a page is still loading.
+    private var emptyState: LogListEmptyStateView.Kind? {
+        guard logListInteractor.logs.isEmpty, !logListInteractor.isLoading else { return nil }
+        let isFiltering = !logListInteractor.searchText.isEmpty || logListInteractor.hostFilter != nil
+        return isFiltering ? .noMatches : .noLogs
+    }
+
+    /// The search text as it is matched, used to highlight matches in the rows.
+    private var highlightTerm: String {
+        logListInteractor.searchText.trimmingCharacters(in: .whitespaces)
     }
 
     // New logs are inserted at the top of the list.
@@ -115,7 +129,8 @@ struct LogListBodyView: View {
     // - If the user has scrolled down, scroll back to the row they were reading,
     //   at the same place on screen.
     // Loading the next page adds rows at the bottom and keeps the first row, so it is ignored here.
-    // A search or reload empties the list first, so the list is built again from the top.
+    // A search, filter, sort or reload empties the list first, so the list is built again from the top.
+    // With a sort other than newest first, new logs are not inserted, so this never runs for them.
     private func keepReadingPosition(oldFirstID: Int64?, newFirstID: Int64?, proxy: ScrollViewProxy) {
         guard oldFirstID != nil, newFirstID != nil, oldFirstID != newFirstID else { return }
         guard readingPosition.offsetY > ReadingPosition.topTolerance else { return }

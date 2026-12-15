@@ -8,10 +8,10 @@
 import Foundation
 
 public protocol LogEntryRepository: AnyObject {
-    /// Loads one page of logs, newest first.
+    /// Loads one page of logs in the given sort order.
     /// `searchText` is a substring match. `host`, when set, keeps only logs whose host is exactly that value.
-    /// Both filters apply together.
-    func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?) async throws -> [LogEntry]
+    /// Both filters apply together. The sort is done in the database, so pages stay correct across all rows.
+    func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?, sort: LogSortOrder) async throws -> [LogEntry]
     /// Counts logs with the same filters as `fetchLogs`.
     func fetchLogsCount(searchText: String, host: String?) async throws -> Int
     /// Totals over all stored logs, computed in the database.
@@ -23,13 +23,46 @@ public protocol LogEntryRepository: AnyObject {
 }
 
 public extension LogEntryRepository {
+    /// Newest first, the order used before sorting was added.
+    func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?) async throws -> [LogEntry] {
+        try await fetchLogs(limit: limit, offset: offset, searchText: searchText, host: host, sort: .newestFirst)
+    }
+
     func fetchLogs(limit: Int, offset: Int, searchText: String) async throws -> [LogEntry] {
-        try await fetchLogs(limit: limit, offset: offset, searchText: searchText, host: nil)
+        try await fetchLogs(limit: limit, offset: offset, searchText: searchText, host: nil, sort: .newestFirst)
     }
 
     func fetchLogsCount(searchText: String) async throws -> Int {
         try await fetchLogsCount(searchText: searchText, host: nil)
     }
+}
+
+/// The fields the log list can be sorted by. Each case maps to one known column in the
+/// database, so no text from the UI ever goes into the SQL.
+public enum LogSortKey: String, CaseIterable, Sendable {
+    case time
+    case method
+    case status
+    case host
+    case path
+    case latency
+    case requestSize
+    case responseSize
+}
+
+/// A sort field and a direction. Rows with the same value are ordered by id in the same
+/// direction, so the order is always the same and pages never overlap or skip rows.
+public struct LogSortOrder: Equatable, Sendable {
+    public var key: LogSortKey
+    public var ascending: Bool
+
+    public init(key: LogSortKey, ascending: Bool) {
+        self.key = key
+        self.ascending = ascending
+    }
+
+    /// The default order: newest first.
+    public static let newestFirst = LogSortOrder(key: .time, ascending: false)
 }
 
 /// Request counts by status class and the average latency over all stored logs.

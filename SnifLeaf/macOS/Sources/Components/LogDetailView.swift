@@ -4,226 +4,313 @@
 //
 //  Created by Hg Q. on 12/6/25.
 //
+//  The inspector on the right of Live Logs. From top to bottom:
+//  method and status, the URL, a strip of facts (time, duration, sizes),
+//  the tabs, then foldable sections for the chosen tab.
+//
 
 import SwiftUI
 import SnifLeafDomain
 
 struct LogDetailView: View {
     let log: SnifLeafDomain.LogEntry
+    /// The chosen tab. Owned by the list, so it stays the same when another row is selected.
+    @Binding var tab: InspectorTab
 
-    @Environment(\.dismiss) var dismiss
-    @State private var selectedTab: DetailTab = .summary
+    @Environment(\.theme) private var theme
 
-    enum DetailTab: String, CaseIterable, Identifiable {
-        case summary = "Summary"
-        case request = "Request"
-        case response = "Response"
+    // Folded sections and the body format are kept between launches.
+    @AppStorage(InspectorStorageKey.collapsedSections) private var collapsedStored = ""
+    @AppStorage(InspectorStorageKey.bodyMode) private var bodyModeStored = BodyDisplayMode.pretty.rawValue
 
-        var id: String { self.rawValue }
-    }
+    // Bodies can be large, so they are prepared off the main thread once per log.
+    @State private var bodies: PreparedBodies?
+
+    private var requestHeaders: [InspectorField] { InspectorFormatting.fields(fromJSON: log.requestHeaders) }
+    private var responseHeaders: [InspectorField] { InspectorFormatting.fields(fromJSON: log.responseHeaders) }
+    private var queryParameters: [InspectorField] { InspectorFormatting.fields(fromJSON: log.queryParams) }
 
     var body: some View {
         VStack(spacing: 0) {
-            // Header với tiêu đề và nút đóng
-            HStack {
-                Text("Log Details")
-                    .font(.largeTitle)
-                    .fontWeight(.bold)
-                Spacer()
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.title)
-                        .foregroundColor(.gray)
-                }
-                .buttonStyle(.plain)
-            }
-            .padding([.horizontal, .top])
-            .padding(.bottom, 10)
+            InspectorHeader(log: log)
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
 
-            Divider()
-
-            // Tab Bar
-            Picker("Detail Tab", selection: $selectedTab) {
-                ForEach(DetailTab.allCases) { tab in
-                    Text(tab.rawValue).tag(tab)
-                }
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal)
+            InspectorSegmented(
+                items: [
+                    .init(option: .summary, title: InspectorTab.summary.title),
+                    .init(option: .request, title: InspectorTab.request.title, count: requestHeaders.count),
+                    .init(option: .response, title: InspectorTab.response.title, count: responseHeaders.count),
+                ],
+                selection: $tab,
+                fillsWidth: true,
+                accessibilityLabel: "Inspector tabs"
+            )
+            .padding(.horizontal, 16)
             .padding(.vertical, 8)
+            .overlay(alignment: .top) { Rectangle().fill(theme.line).frame(height: 1) }
+            .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: 1) }
 
-            // Content dựa trên Tab được chọn
             ScrollView {
-                VStack(alignment: .leading, spacing: 15) {
-                    switch selectedTab {
-                    case .summary:
-                        SummaryDetailView(log: log)
-                    case .request:
-                        RequestDetailView(log: log)
-                    case .response:
-                        ResponseDetailView(log: log)
+                VStack(alignment: .leading, spacing: 0) {
+                    switch tab {
+                    case .summary: summary
+                    case .request: request
+                    case .response: response
                     }
                 }
-                .padding()
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .padding(.bottom, 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            // A new log starts at the top of the tab, not where the last one was scrolled to.
+            .id(log.id)
         }
+        .background(theme.bgWindow)
+        .task(id: log.id) {
+            bodies = nil
+            let request = log.requestBodyContent
+            let response = log.responseBodyContent
+            let requestType = InspectorFormatting.value(of: "Content-Type", in: requestHeaders)
+            let responseType = InspectorFormatting.value(of: "Content-Type", in: responseHeaders)
+            let prepared = await Task.detached(priority: .userInitiated) {
+                PreparedBodies(
+                    request: BodyPreview.make(data: request, contentType: requestType),
+                    response: BodyPreview.make(data: response, contentType: responseType)
+                )
+            }.value
+            guard !Task.isCancelled else { return }
+            bodies = prepared
+        }
+    }
+
+    // MARK: - Tabs
+
+    @ViewBuilder private var summary: some View {
+        disclosure("General Information", .general) {
+            VStack(alignment: .leading, spacing: 0) {
+                InspectorKeyValueRow(label: "URL") {
+                    Text(log.url).font(.system(size: 12, design: .monospaced))
+                }
+                InspectorKeyValueRow(label: "Method") { Text(log.method) }
+                InspectorKeyValueRow(label: "Status Code") {
+                    Text(verbatim: "\(log.statusCode) \(InspectorFormatting.statusText(for: log.statusCode))")
+                }
+                InspectorKeyValueRow(label: "Host") { Text(log.host ?? "N/A") }
+                InspectorKeyValueRow(label: "Path") {
+                    Text(log.path ?? "N/A").font(.system(size: 12, design: .monospaced))
+                }
+                InspectorKeyValueRow(label: "Timestamp") {
+                    Text(log.timestamp.formatted(date: .abbreviated, time: .standard))
+                }
+                InspectorKeyValueRow(label: "Latency") {
+                    Text(String(format: "%.2f ms", log.latency * 1000))
+                }
+                InspectorKeyValueRow(label: "Category", showsDivider: false) {
+                    Text(log.trafficCategory.rawValue)
+                }
+            }
+        }
+        if !queryParameters.isEmpty {
+            disclosure("Query Parameters", .summaryQuery, count: queryParameters.count) {
+                InspectorFieldTable(fields: queryParameters)
+            }
+        }
+    }
+
+    @ViewBuilder private var request: some View {
+        disclosure("Request Headers", .requestHeaders, count: requestHeaders.count) {
+            InspectorFieldTable(fields: requestHeaders)
+        }
+        if !queryParameters.isEmpty {
+            sectionDivider
+            disclosure("Query Parameters", .requestQuery, count: queryParameters.count) {
+                InspectorFieldTable(fields: queryParameters)
+            }
+        }
+        sectionDivider
+        InspectorBodySection(
+            title: "Request Body Content",
+            section: .requestBody,
+            preview: bodies?.request,
+            fullText: { BodyPreview.fullText(of: log.requestBodyContent) },
+            mode: bodyMode,
+            collapse: collapse
+        )
+    }
+
+    @ViewBuilder private var response: some View {
+        disclosure("Response Headers", .responseHeaders, count: responseHeaders.count) {
+            InspectorFieldTable(fields: responseHeaders)
+        }
+        sectionDivider
+        InspectorBodySection(
+            title: "Response Body Content",
+            section: .responseBody,
+            preview: bodies?.response,
+            fullText: { BodyPreview.fullText(of: log.responseBodyContent) },
+            mode: bodyMode,
+            collapse: collapse
+        )
+    }
+
+    // MARK: - Helpers
+
+    private var sectionDivider: some View {
+        Rectangle().fill(theme.line).frame(height: 1)
+    }
+
+    private func disclosure<Content: View>(
+        _ title: String,
+        _ section: InspectorSection,
+        count: Int? = nil,
+        @ViewBuilder content: @escaping () -> Content
+    ) -> some View {
+        InspectorDisclosure(
+            title: title,
+            count: count,
+            isCollapsed: collapse.wrappedValue.isCollapsed(section),
+            onToggle: { collapse.wrappedValue.toggle(section) },
+            content: content
+        )
+    }
+
+    // The saved strings, seen as typed values.
+    private var collapse: Binding<InspectorCollapseState> {
+        Binding(
+            get: { InspectorCollapseState(stored: collapsedStored) },
+            set: { collapsedStored = $0.stored }
+        )
+    }
+
+    private var bodyMode: Binding<BodyDisplayMode> {
+        Binding(
+            get: { BodyDisplayMode(stored: bodyModeStored) },
+            set: { bodyModeStored = $0.rawValue }
+        )
     }
 }
 
-// MARK: - Sub-Views for LogDetailView Tabs
+private struct PreparedBodies: Sendable {
+    let request: BodyPreview
+    let response: BodyPreview
+}
 
-struct SummaryDetailView: View {
+// MARK: - Header
+
+/// Method, status and category on one line, the URL under it, then the facts strip.
+private struct InspectorHeader: View {
     let log: SnifLeafDomain.LogEntry
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("General Information")
-                .font(.headline)
-                .padding(.bottom, 5)
-            
-            detailRow(title: "URL", value: log.url)
-            detailRow(title: "Method", value: log.method)
-            detailRow(title: "Status Code", value: "\(log.statusCode)")
-            detailRow(title: "Host", value: log.host ?? "N/A")
-            detailRow(title: "Path", value: log.path ?? "N/A")
-            detailRow(title: "Timestamp", value: log.timestamp, formatter: fullDateFormatter)
-            detailRow(title: "Latency", value: "\(String(format: "%.2f", log.latency * 1000)) ms")
-            detailRow(title: "Request Size", value: formatBytes(log.requestSize))
-            detailRow(title: "Response Size", value: formatBytes(log.responseSize))
 
-            if let queryParamsString = log.queryParams,
-               let queryParams = parseJsonString(queryParamsString) as? [String: String],
-               !queryParams.isEmpty {
-                Divider()
-                Text("Query Parameters")
-                    .font(.headline)
-                JSONDisplayView(jsonDict: queryParams)
-            }
-        }
-    }
-}
-
-struct RequestDetailView: View {
-    let log: SnifLeafDomain.LogEntry
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let requestHeadersString = log.requestHeaders,
-               let headers = parseJsonString(requestHeadersString) as? [String: String],
-               !headers.isEmpty {
-                Text("Request Headers")
-                    .font(.headline)
-                    .padding(.bottom, 5)
-                JSONDisplayView(jsonDict: headers)
-            }
-            
-            if let requestBodyData = log.requestBodyContent {
-                Divider()
-                Text("Request Body Content")
-                    .font(.headline)
-                    .padding(.bottom, 5)
-                CodeDisplayView(content: displayContent(for: requestBodyData))
-            } else {
-                Text("No Request Body Content")
-                    .foregroundColor(.gray)
-            }
-        }
-    }
-}
-
-struct ResponseDetailView: View {
-    let log: SnifLeafDomain.LogEntry
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let responseHeadersString = log.responseHeaders,
-               let headers = parseJsonString(responseHeadersString) as? [String: String],
-               !headers.isEmpty {
-                Text("Response Headers")
-                    .font(.headline)
-                    .padding(.bottom, 5)
-                JSONDisplayView(jsonDict: headers)
-            }
-            
-            if let responseBodyData = log.responseBodyContent {
-                Divider()
-                Text("Response Body Content")
-                    .font(.headline)
-                    .padding(.bottom, 5)
-                CodeDisplayView(content: displayContent(for: responseBodyData))
-            } else {
-                Text("No Response Body Content")
-                    .foregroundColor(.gray)
-            }
-        }
-    }
-}
-
-// MARK: - Reusable Helper Views for Detail Display
-
-struct detailRow: View {
-    let title: String
-    let value: String
+    @Environment(\.theme) private var theme
 
     var body: some View {
-        HStack(alignment: .top) {
-            Text(title)
-                .font(.subheadline)
-                .fontWeight(.medium)
-                .frame(width: 100, alignment: .trailing)
-            Text(value)
-                .font(.body)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                Text(log.method)
+                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                    .foregroundStyle(theme.methodColor(log.method))
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(theme.statusColor(log.statusCode))
+                        .frame(width: 6, height: 6)
+                    Text(verbatim: String(log.statusCode))
+                        .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(theme.statusColor(log.statusCode))
+                }
+                Text(InspectorFormatting.statusText(for: log.statusCode))
+                    .font(.system(size: 12))
+                    .foregroundStyle(theme.text2)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                InspectorBadge(text: log.trafficCategory.rawValue)
+            }
+            .padding(.bottom, 8)
+            .accessibilityElement(children: .combine)
+
+            urlText
+                .font(.system(size: 12.5, design: .monospaced))
+                .lineLimit(3)
+                .truncationMode(.middle)
                 .textSelection(.enabled)
+                .help(log.url)
+                .fixedSize(horizontal: false, vertical: true)
+
+            InspectorFacts(log: log)
+                .padding(.top, 12)
         }
     }
 
-    init(title: String, value: String) {
-        self.title = title
-        self.value = value
-    }
-
-    init(title: String, value: Date, formatter: DateFormatter) {
-        self.title = title
-        self.value = formatter.string(from: value)
+    // The scheme and the query are dimmer, so the host and path stand out.
+    private var urlText: Text {
+        let parts = InspectorFormatting.urlParts(log.url)
+        return Text(parts.scheme).foregroundColor(theme.text3)
+            + Text(parts.main).foregroundColor(theme.text1)
+            + Text(parts.query).foregroundColor(theme.text3)
     }
 }
 
-// MARK: - Global Helper Functions (can be moved to a Utility file)
+/// Time, duration and the two sizes, shown once here and not repeated in the tabs.
+private struct InspectorFacts: View {
+    let log: SnifLeafDomain.LogEntry
 
-private func formatBytes(_ bytes: Int) -> String {
-    let formatter = ByteCountFormatter()
-    formatter.countStyle = .file
-    return formatter.string(fromByteCount: Int64(bytes))
-}
+    @Environment(\.theme) private var theme
 
-private var fullDateFormatter: DateFormatter {
-    let formatter = DateFormatter()
-    formatter.dateStyle = .medium
-    formatter.timeStyle = .medium
-    return formatter
-}
-
-private func displayContent(for data: Data) -> String {
-    if let jsonObject = try? JSONSerialization.jsonObject(with: data, options: []),
-       let prettyJsonData = try? JSONSerialization.data(withJSONObject: jsonObject, options: [.prettyPrinted]),
-       let prettyJsonString = String(data: prettyJsonData, encoding: .utf8) {
-        return prettyJsonString
+    var body: some View {
+        let time = LogTableFormat.time(log.timestamp)
+        HStack(alignment: .top, spacing: 0) {
+            // The time is the longest value, so it keeps its full width and the
+            // other three share what is left.
+            fact("Time", divider: false, fillsWidth: false) {
+                Text(time.clock + time.milliseconds)
+                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+            }
+            .padding(.trailing, 12)
+            fact("Duration") {
+                Text(LogTableFormat.latency(log.latency))
+                    .foregroundStyle(durationColor)
+            }
+            fact("Request") { Text(LogTableFormat.bytes(log.requestSize)) }
+            fact("Response") { Text(LogTableFormat.bytes(log.responseSize)) }
+        }
+        .overlay(alignment: .top) { Rectangle().fill(theme.line).frame(height: 1) }
     }
-    if let utf8String = String(data: data, encoding: .utf8) {
-        return utf8String // Thử giải mã là UTF-8
+
+    private var durationColor: Color {
+        switch LogTableFormat.latencyClass(log.latency) {
+        case .normal: return theme.text1
+        case .slow: return theme.latSlowText
+        case .verySlow: return theme.latVerySlowText
+        }
     }
-    return data.base64EncodedString() // Fallback về Base64
-}
 
-private func parseJsonString(_ jsonString: String) -> Any? {
-    guard let data = jsonString.data(using: .utf8) else { return nil }
-    return try? JSONSerialization.jsonObject(with: data, options: [])
+    private func fact<Value: View>(
+        _ label: String,
+        divider: Bool = true,
+        fillsWidth: Bool = true,
+        @ViewBuilder value: () -> Value
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label)
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(theme.text3)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+            value()
+                .font(.system(size: 13, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(theme.text1)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .padding(.leading, divider ? 8 : 0)
+        .padding(.vertical, 9)
+        .frame(maxWidth: fillsWidth ? .infinity : nil, alignment: .leading)
+        .fixedSize(horizontal: !fillsWidth, vertical: false)
+        .overlay(alignment: .leading) {
+            if divider { Rectangle().fill(theme.line).frame(width: 1) }
+        }
+        .accessibilityElement(children: .combine)
+    }
 }
-
-// MARK: - Preview Provider
-//struct LogDetailView_Previews: PreviewProvider {
-//    static var previews: some View {
-//        LogDetailView(log: LogEntry(id: 1, timestamp: Date(), method: "POST", url: "https://api.example.com/data/submit?user=test&token=abc", host: "api.example.com", path: "/data/submit", queryParams: "{\"user\":\"test\",\"token\":\"abc\"}", requestSize: 500, responseSize: 200, statusCode: 200, latency: 0.123, requestHeaders: "{\"Content-Type\":\"application/json\",\"Authorization\":\"Bearer xyz\"}", responseHeaders: "{\"Server\":\"Nginx\",\"X-Cache\":\"HIT\"}", requestBodyContent: "{\"name\":\"test\", \"value\":123}".data(using: .utf8), responseBodyContent: "{\"status\":\"success\",\"data\":{\"id\":123}}".data(using: .utf8)))
-//            .previewDisplayName("Log Detail View - Pro")
-//    }
-//}

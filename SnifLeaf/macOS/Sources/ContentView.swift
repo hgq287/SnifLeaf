@@ -13,6 +13,8 @@ struct ContentView: View {
     @Environment(\.theme) private var theme
 
     @State private var selectedTab: SidebarTab = .liveLogs
+    // The same saved value LogListView reads, so the button and the screen always agree.
+    @AppStorage(InspectorStorageKey.hidden) private var isInspectorHidden = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -61,6 +63,19 @@ struct ContentView: View {
 
             ToolbarItem(placement: .primaryAction) {
                 AppearanceMenu()
+            }
+
+            // Only Live Logs has an inspector, so the button shows only there.
+            if selectedTab == .liveLogs {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        isInspectorHidden.toggle()
+                    } label: {
+                        Image(systemName: "sidebar.trailing")
+                    }
+                    .help(isInspectorHidden ? "Show Inspector (Command-I)" : "Hide Inspector (Command-I)")
+                    .accessibilityLabel(isInspectorHidden ? "Show Inspector" : "Hide Inspector")
+                }
             }
         }
         .toolbarBackground(theme.bgWindow, for: .windowToolbar)

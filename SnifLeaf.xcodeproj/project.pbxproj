@@ -7,6 +7,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		69D64EE474B859D41679E6D0 /* InspectorLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFB83610F56FC4896CAF8FF8 /* InspectorLogicTests.swift */; };
+		35FA0128F48223E424FA171A /* InspectorSectionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69A32BBDE2D0A0BD62EF0FC9 /* InspectorSectionViews.swift */; };
+		E6F048187257B4E6DC0D2C18 /* InspectorState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C36A628835A8E47CD09F1793 /* InspectorState.swift */; };
+		F0E56472CC25607C0D329D51 /* InspectorState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C36A628835A8E47CD09F1793 /* InspectorState.swift */; };
+		6E664D6A7D993B847F558077 /* InspectorBody.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFC799395C334A1517B9DC4D /* InspectorBody.swift */; };
+		A7160EC41B8A06C978434C53 /* InspectorBody.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFC799395C334A1517B9DC4D /* InspectorBody.swift */; };
+		AC5CC27CAB813158CE817C1D /* InspectorFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0090A8A6BDFB5C829E32D61 /* InspectorFormatting.swift */; };
+		0176232122BFCDD8A3D1534E /* InspectorFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0090A8A6BDFB5C829E32D61 /* InspectorFormatting.swift */; };
 		7BFD8A875D486331A40F5794 /* LogListBehaviorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E06736AF01E464BA0A44B79D /* LogListBehaviorTests.swift */; };
 		F8FF85330E9A26203BECB81F /* LogFilterSQLTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE324AC418E8D5C519489CD2 /* LogFilterSQLTests.swift */; };
 		350EB83243CF5D26F7E27B98 /* LogQueryFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A7DF2B3064AC9813EF5CB04 /* LogQueryFilterTests.swift */; };
@@ -293,6 +301,7 @@
 
 /* Begin PBXFileReference section */
 		E06736AF01E464BA0A44B79D /* LogListBehaviorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogListBehaviorTests.swift; sourceTree = "<group>"; };
+		BFB83610F56FC4896CAF8FF8 /* InspectorLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorLogicTests.swift; sourceTree = "<group>"; };
 		BE324AC418E8D5C519489CD2 /* LogFilterSQLTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogFilterSQLTests.swift; sourceTree = "<group>"; };
 		6A7DF2B3064AC9813EF5CB04 /* LogQueryFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogQueryFilterTests.swift; sourceTree = "<group>"; };
 		FE84FCC7B2753C6EFAF1AA13 /* DebugLiveLogFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugLiveLogFeed.swift; sourceTree = "<group>"; };
@@ -388,6 +397,10 @@
 		9FE60CE0E812382C0D7AB32A /* SnifLeaf.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SnifLeaf.entitlements; sourceTree = "<group>"; };
 		A0E851118508E5242B8C971E /* LogEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogEntry.swift; sourceTree = "<group>"; };
 		A25EFEF2569938F41B57B21B /* LogDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogDetailView.swift; sourceTree = "<group>"; };
+		69A32BBDE2D0A0BD62EF0FC9 /* InspectorSectionViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorSectionViews.swift; sourceTree = "<group>"; };
+		C36A628835A8E47CD09F1793 /* InspectorState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorState.swift; sourceTree = "<group>"; };
+		FFC799395C334A1517B9DC4D /* InspectorBody.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorBody.swift; sourceTree = "<group>"; };
+		C0090A8A6BDFB5C829E32D61 /* InspectorFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorFormatting.swift; sourceTree = "<group>"; };
 		A363F8C9DDA959E6283A36FD /* SharedTests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = SharedTests.xcconfig; sourceTree = "<group>"; };
 		A46DA9692F7BB36DC7AD1A9F /* EndpointAnomalyDetector.mlpackage */ = {isa = PBXFileReference; path = EndpointAnomalyDetector.mlpackage; sourceTree = "<group>"; };
 		A574BF1AEA986054BD4E16E3 /* TrafficCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrafficCategory.swift; sourceTree = "<group>"; };
@@ -524,6 +537,7 @@
 			isa = PBXGroup;
 			children = (
 				E06736AF01E464BA0A44B79D /* LogListBehaviorTests.swift */,
+				BFB83610F56FC4896CAF8FF8 /* InspectorLogicTests.swift */,
 				58749B397B8BB5B9FE546819 /* SnifLeafTests.swift */,
 				8528591A48D1A74E60684353 /* LogColumnLayoutTests.swift */,
 			);
@@ -554,6 +568,10 @@
 				3DB7AE655FD64FC38C405A9B /* EmptyDetailView.swift */,
 				059A84067127B7287FB289D6 /* JSONDisplayView.swift */,
 				A25EFEF2569938F41B57B21B /* LogDetailView.swift */,
+				69A32BBDE2D0A0BD62EF0FC9 /* InspectorSectionViews.swift */,
+				C36A628835A8E47CD09F1793 /* InspectorState.swift */,
+				FFC799395C334A1517B9DC4D /* InspectorBody.swift */,
+				C0090A8A6BDFB5C829E32D61 /* InspectorFormatting.swift */,
 				5E99A58BF98ED0EF44D8FCF1 /* LogRowFancyView.swift */,
 				80E5C7A9FB42D62F13C3C024 /* SectionView.swift */,
 				9751BF717E6A020F4A0EB97E /* SetupStepView.swift */,
@@ -1445,6 +1463,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				69D64EE474B859D41679E6D0 /* InspectorLogicTests.swift in Sources */,
+				E6F048187257B4E6DC0D2C18 /* InspectorState.swift in Sources */,
+				6E664D6A7D993B847F558077 /* InspectorBody.swift in Sources */,
+				AC5CC27CAB813158CE817C1D /* InspectorFormatting.swift in Sources */,
 				7BFD8A875D486331A40F5794 /* LogListBehaviorTests.swift in Sources */,
 				DDBE58ABFE0CD097DCB7E8E1 /* LogListKeyboard.swift in Sources */,
 				DF814A3301C56692EE0FFAA7 /* NewRequestsBanner.swift in Sources */,
@@ -1548,6 +1570,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				35FA0128F48223E424FA171A /* InspectorSectionViews.swift in Sources */,
+				F0E56472CC25607C0D329D51 /* InspectorState.swift in Sources */,
+				A7160EC41B8A06C978434C53 /* InspectorBody.swift in Sources */,
+				0176232122BFCDD8A3D1534E /* InspectorFormatting.swift in Sources */,
 				82731535DF65B660653CD88F /* DebugLiveLogFeed.swift in Sources */,
 				28A33817942C36D82C118212 /* LogListCommands.swift in Sources */,
 				D0AD31AC94DF16A93564A789 /* LogFilterChipsView.swift in Sources */,

@@ -12,6 +12,9 @@ import SwiftUI
 struct LogListCommandActions {
     let focusSearch: () -> Void
     let clearAllLogs: () -> Void
+    let toggleInspector: () -> Void
+    /// Used for the menu item title: "Hide Inspector" or "Show Inspector".
+    let isInspectorHidden: Bool
 }
 
 private struct LogListCommandsKey: FocusedValueKey {
@@ -25,8 +28,10 @@ extension FocusedValues {
     }
 }
 
-/// Adds "Find in Logs" (Command-F) and "Clear All Logs..." (Command-K) to the Edit menu.
-/// Both are greyed out when Live Logs is not the screen on show.
+/// Adds "Find in Logs" (Command-F) and "Clear All Logs..." (Command-K) to the Edit menu,
+/// and "Hide Inspector" or "Show Inspector" (Command-I) to the View menu.
+/// All of them are greyed out when Live Logs is not the screen on show.
+/// Command-I is free in this app: there is no Format menu, so it does not mean italic here.
 ///
 /// Command-K was picked for clearing because macOS gives it no meaning in text fields,
 /// while Command-Delete deletes text in the search field.
@@ -46,6 +51,14 @@ struct LogListCommands: Commands {
                 actions?.clearAllLogs()
             }
             .keyboardShortcut("k", modifiers: .command)
+            .disabled(actions == nil)
+        }
+
+        CommandGroup(after: .sidebar) {
+            Button(actions?.isInspectorHidden == true ? "Show Inspector" : "Hide Inspector") {
+                actions?.toggleInspector()
+            }
+            .keyboardShortcut("i", modifiers: .command)
             .disabled(actions == nil)
         }
     }

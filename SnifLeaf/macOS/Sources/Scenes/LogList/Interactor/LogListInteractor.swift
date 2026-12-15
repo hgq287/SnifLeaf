@@ -104,6 +104,11 @@ public final class LogListInteractor: ObservableObject {
         }
     }
 
+    /// Goes back to the default order, newest first.
+    public func resetSort() {
+        sortOrder = .newestFirst
+    }
+
     /// Removes the search text and the host filter, so all logs show again.
     public func clearFilters() {
         searchText = ""

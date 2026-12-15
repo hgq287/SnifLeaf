@@ -18,7 +18,12 @@ struct LogListBodyView: View {
     @State private var tableWidth: CGFloat = 0
     @Environment(\.theme) private var theme
 
-    private var columns: [LogColumn] { LogColumn.visible(in: tableWidth) }
+    // The user's column order, widths and hidden columns, saved between launches.
+    @StateObject private var columnLayout = LogColumnLayoutStore()
+
+    private var columns: [LogColumn] {
+        LogColumn.resolved(layout: columnLayout.layout, tableWidth: tableWidth)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -29,7 +34,8 @@ struct LogListBodyView: View {
                 sortOrder: logListInteractor.sortOrder,
                 onSort: { key in
                     logListInteractor.sort(by: key, ascendingFirst: key.ascendingFirst)
-                }
+                },
+                layoutStore: columnLayout
             )
 
             if let emptyState {
@@ -110,6 +116,22 @@ struct LogListBodyView: View {
         } action: { width in
             tableWidth = width
         }
+        .onChange(of: columnLayout.layout.hidden, initial: true) {
+            keepSortOnShownColumn()
+        }
+    }
+
+    // When the user hides the column the list is sorted by, the arrow would have nowhere
+    // to go, so the list goes back to the default order, newest first.
+    // The default order itself stays even when Time is hidden.
+    // Columns left out only because the window is narrow do not count: the user did not
+    // hide them, and the sort comes back into view when the window grows.
+    private func keepSortOnShownColumn() {
+        let sortOrder = logListInteractor.sortOrder
+        guard sortOrder != .newestFirst,
+              let column = LogColumn.column(for: sortOrder.key),
+              columnLayout.isHidden(column.id) else { return }
+        logListInteractor.resetSort()
     }
 
     /// Which empty state to show, or nil when there are rows or a page is still loading.

@@ -21,6 +21,10 @@
 		193B695219DBE4659DDF9CFA /* AnomalyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11EDB44A0AABBB1482681DD5 /* AnomalyView.swift */; };
 		1F28DB0E766F4B99190BCC64 /* GRDBManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8B04AE484BF830318308F41 /* GRDBManagerTests.swift */; };
 		1FA166A6827C59B50D0B36CE /* LogFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 083BD7B9DEE7549E857F35F8 /* LogFilter.swift */; };
+		F8162BAEADE0268D732DCA21 /* LogColumnLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7881ED5B49F9DC13E9484F9F /* LogColumnLayout.swift */; };
+		0597F102AA81805801623460 /* LogColumnLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7881ED5B49F9DC13E9484F9F /* LogColumnLayout.swift */; };
+		EDDCBCA92EB2D5E58FE8E406 /* LogColumnLayoutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8CEC8EB6936D8EDC23E7227 /* LogColumnLayoutStore.swift */; };
+		1AA03B2E1FBA1A03CDF6C65E /* LogColumnLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8528591A48D1A74E60684353 /* LogColumnLayoutTests.swift */; };
 		2091699F7A734279C566D3B0 /* Shared.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = FF5D5D9AF2FA040C6B20449D /* Shared.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		23DC200A736E0750A77E1FCA /* SnifLeafDomain.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3F698AFAF426D0FDF2C6C3DD /* SnifLeafDomain.framework */; };
 		26CFBA17A4295094E9273206 /* SnifLeafApplication.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 836265BB88049F3F3B524957 /* SnifLeafApplication.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -279,6 +283,9 @@
 		0294ED0F15FE4B62ACB3E67D /* NetworkingFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkingFactory.swift; sourceTree = "<group>"; };
 		059A84067127B7287FB289D6 /* JSONDisplayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONDisplayView.swift; sourceTree = "<group>"; };
 		083BD7B9DEE7549E857F35F8 /* LogFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogFilter.swift; sourceTree = "<group>"; };
+		7881ED5B49F9DC13E9484F9F /* LogColumnLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogColumnLayout.swift; sourceTree = "<group>"; };
+		F8CEC8EB6936D8EDC23E7227 /* LogColumnLayoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogColumnLayoutStore.swift; sourceTree = "<group>"; };
+		8528591A48D1A74E60684353 /* LogColumnLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogColumnLayoutTests.swift; sourceTree = "<group>"; };
 		08B4BFFDCF121FD8894DD483 /* APICredentials.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APICredentials.swift; sourceTree = "<group>"; };
 		0C4536E0C8C6BF7B13444AAC /* SnifLeafCore-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "SnifLeafCore-Debug.xcconfig"; sourceTree = "<group>"; };
 		0D78F2E890EBEDBBEB5E573D /* BenchmarkInteractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BenchmarkInteractor.swift; sourceTree = "<group>"; };
@@ -495,6 +502,7 @@
 			isa = PBXGroup;
 			children = (
 				58749B397B8BB5B9FE546819 /* SnifLeafTests.swift */,
+				8528591A48D1A74E60684353 /* LogColumnLayoutTests.swift */,
 			);
 			path = "SnifLeaf-macOSTests";
 			sourceTree = "<group>";
@@ -1047,6 +1055,8 @@
 			isa = PBXGroup;
 			children = (
 				083BD7B9DEE7549E857F35F8 /* LogFilter.swift */,
+				7881ED5B49F9DC13E9484F9F /* LogColumnLayout.swift */,
+				F8CEC8EB6936D8EDC23E7227 /* LogColumnLayoutStore.swift */,
 				4E3F6A56E166C70E2CD62C13 /* LogListInteractor.swift */,
 			);
 			path = Interactor;
@@ -1404,6 +1414,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				0B6F7AEED7F9AA302076EAFC /* SnifLeafTests.swift in Sources */,
+				0597F102AA81805801623460 /* LogColumnLayout.swift in Sources */,
+				1AA03B2E1FBA1A03CDF6C65E /* LogColumnLayoutTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1514,6 +1526,8 @@
 				F97FE4C98F6D2C0E5E202A42 /* JSONDisplayView.swift in Sources */,
 				A9442A7C6C6EAE4CC1564AAC /* LogDetailView.swift in Sources */,
 				1FA166A6827C59B50D0B36CE /* LogFilter.swift in Sources */,
+				F8162BAEADE0268D732DCA21 /* LogColumnLayout.swift in Sources */,
+				EDDCBCA92EB2D5E58FE8E406 /* LogColumnLayoutStore.swift in Sources */,
 				5156942968FCBB35470F8F21 /* LogListBodyView.swift in Sources */,
 				CA6598A426AA0325CE81D678 /* LogTableColumn.swift in Sources */,
 				2B16D3DB4C61BB2B94D259D6 /* LogTableViews.swift in Sources */,

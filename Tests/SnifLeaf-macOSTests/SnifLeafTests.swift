@@ -6,7 +6,6 @@
 //
 
 import XCTest
-@testable import SnifLeaf
 
 final class SnifLeafTests: XCTestCase {
 

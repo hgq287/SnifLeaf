@@ -4,8 +4,9 @@
 //
 //  The columns of the Live Logs table. The header and every row are built from
 //  the same list of columns, so a column is described in one place only.
-//  Each column also says how it sorts. Column settings (resize, reorder, show
-//  and hide) can later be added here without changing how the header and rows are drawn.
+//  Each column also says how it sorts and how far it can be resized.
+//  The user's order, widths and hidden columns come from LogColumnLayout;
+//  resolved(layout:tableWidth:) turns that layout into the columns to draw.
 //
 
 import SwiftUI
@@ -27,33 +28,77 @@ enum LogColumnID: String, CaseIterable, Identifiable {
 struct LogColumn: Identifiable, Equatable {
     let id: LogColumnID
     let title: String
-    /// Fixed width in points. nil means the column takes the space that is left.
+    /// Width in points to draw the column at. nil means the column takes the space that is left.
+    /// In LogColumn.all this is the default width.
     let width: CGFloat?
-    /// The smallest width the column should get. Used to decide when the table is too narrow.
+    /// The smallest width the column can get. For the flexible column it is used
+    /// to decide when the table is too narrow.
     let minWidth: CGFloat
+    /// The largest width a drag can give the column. Not used by the flexible column.
+    let maxWidth: CGFloat
     let alignment: Alignment
     /// The database sort for this column. nil means the column cannot be sorted.
     let sortKey: LogSortKey?
+    /// A required column cannot be hidden from the header menu.
+    let isRequired: Bool
 
     var isFlexible: Bool { width == nil }
 
-    /// The columns in their default order and widths.
+    /// The columns in their default order and widths. Path is required: it is the only
+    /// flexible column, so the rows always fill the width.
     static let all: [LogColumn] = [
-        LogColumn(id: .time, title: "Time", width: 86, minWidth: 78, alignment: .leading, sortKey: .time),
-        LogColumn(id: .method, title: "Method", width: 52, minWidth: 46, alignment: .leading, sortKey: .method),
-        LogColumn(id: .status, title: "Status", width: 48, minWidth: 44, alignment: .leading, sortKey: .status),
-        LogColumn(id: .host, title: "Host", width: 158, minWidth: 70, alignment: .leading, sortKey: .host),
-        LogColumn(id: .path, title: "Path", width: nil, minWidth: 150, alignment: .leading, sortKey: .path),
-        LogColumn(id: .latency, title: "Latency", width: 90, minWidth: 74, alignment: .trailing, sortKey: .latency),
-        LogColumn(id: .requestSize, title: "Request", width: 62, minWidth: 50, alignment: .trailing, sortKey: .requestSize),
-        LogColumn(id: .responseSize, title: "Response", width: 70, minWidth: 56, alignment: .trailing, sortKey: .responseSize),
+        LogColumn(id: .time, title: "Time", width: 86, minWidth: 78, maxWidth: 180, alignment: .leading, sortKey: .time, isRequired: false),
+        LogColumn(id: .method, title: "Method", width: 52, minWidth: 46, maxWidth: 110, alignment: .leading, sortKey: .method, isRequired: false),
+        LogColumn(id: .status, title: "Status", width: 48, minWidth: 44, maxWidth: 100, alignment: .leading, sortKey: .status, isRequired: false),
+        LogColumn(id: .host, title: "Host", width: 158, minWidth: 70, maxWidth: 420, alignment: .leading, sortKey: .host, isRequired: false),
+        LogColumn(id: .path, title: "Path", width: nil, minWidth: 150, maxWidth: .infinity, alignment: .leading, sortKey: .path, isRequired: true),
+        LogColumn(id: .latency, title: "Latency", width: 90, minWidth: 74, maxWidth: 200, alignment: .trailing, sortKey: .latency, isRequired: false),
+        LogColumn(id: .requestSize, title: "Request", width: 62, minWidth: 50, maxWidth: 160, alignment: .trailing, sortKey: .requestSize, isRequired: false),
+        LogColumn(id: .responseSize, title: "Response", width: 70, minWidth: 56, maxWidth: 160, alignment: .trailing, sortKey: .responseSize, isRequired: false),
     ]
 
-    /// The columns that fit in the given width. When the table is too narrow,
-    /// the Request size column is hidden first. The size is still shown in the inspector.
-    static func visible(in tableWidth: CGFloat) -> [LogColumn] {
-        guard tableWidth > 0, tableWidth < neededWidth(for: all) else { return all }
-        return all.filter { $0.id != .requestSize }
+    /// The layout rules for every column, in the default order.
+    static let specs: [ColumnSpec] = all.map { column in
+        ColumnSpec(
+            id: column.id.rawValue,
+            defaultWidth: column.width.map(Double.init),
+            minWidth: Double(column.minWidth),
+            maxWidth: Double(column.maxWidth),
+            isRequired: column.isRequired
+        )
+    }
+
+    /// The column that sorts by this key, if any.
+    static func column(for sortKey: LogSortKey) -> LogColumn? {
+        all.first { $0.sortKey == sortKey }
+    }
+
+    /// The columns to draw: shown columns of the layout, in its order and widths.
+    /// When the table is too narrow, the Request size column is left out first,
+    /// as before. The size is still shown in the inspector, and the layout itself
+    /// is not changed, so the column comes back when there is room again.
+    static func resolved(layout: LogColumnLayout, tableWidth: CGFloat) -> [LogColumn] {
+        let columns: [LogColumn] = layout.visibleIDs.compactMap { rawID in
+            guard let id = LogColumnID(rawValue: rawID),
+                  let base = all.first(where: { $0.id == id }) else { return nil }
+            let width = layout.width(of: rawID, in: specs).map { CGFloat($0) }
+            return base.withWidth(width)
+        }
+        guard tableWidth > 0, tableWidth < neededWidth(for: columns) else { return columns }
+        return columns.filter { $0.id != .requestSize || $0.isRequired }
+    }
+
+    func withWidth(_ newWidth: CGFloat?) -> LogColumn {
+        LogColumn(
+            id: id,
+            title: title,
+            width: isFlexible ? nil : newWidth,
+            minWidth: minWidth,
+            maxWidth: maxWidth,
+            alignment: alignment,
+            sortKey: sortKey,
+            isRequired: isRequired
+        )
     }
 
     private static func neededWidth(for columns: [LogColumn]) -> CGFloat {

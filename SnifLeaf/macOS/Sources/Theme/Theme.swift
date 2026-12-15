@@ -201,6 +201,10 @@ struct Theme {
     /// `--info-ink`
     let infoInk: Color
 
+    /// Background behind search matches in table cells. The `mark` style in components.css:
+    /// the warn color at 28 percent, stronger in high contrast.
+    let searchHighlight: Color
+
     init(colorScheme: ColorScheme, highContrast: Bool) {
         self.colorScheme = colorScheme
         self.isHighContrast = highContrast
@@ -271,6 +275,7 @@ struct Theme {
         codeB = pick(.hex(0xd99cf5), .hex(0x8250df))
         tagInk = pick(.hex(0x1b1404), .hex(0x1b1404))
         infoInk = pick(.hex(0x04121f), .hex(0xffffff))
+        searchHighlight = pick(hc ? .rgb(232, 176, 75, 0.45) : .rgb(232, 176, 75, 0.28), hc ? .rgb(125, 69, 0, 0.32) : .rgb(166, 95, 0, 0.28))
     }
 
     /// The default theme: dark, normal contrast. Matches the v3 prototype.

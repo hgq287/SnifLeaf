@@ -4,8 +4,8 @@
 //
 //  The columns of the Live Logs table. The header and every row are built from
 //  the same list of columns, so a column is described in one place only.
-//  Sorting and column settings (resize, reorder, show and hide) can later be
-//  added here without changing how the header and rows are drawn.
+//  Each column also says how it sorts. Column settings (resize, reorder, show
+//  and hide) can later be added here without changing how the header and rows are drawn.
 //
 
 import SwiftUI
@@ -32,19 +32,21 @@ struct LogColumn: Identifiable, Equatable {
     /// The smallest width the column should get. Used to decide when the table is too narrow.
     let minWidth: CGFloat
     let alignment: Alignment
+    /// The database sort for this column. nil means the column cannot be sorted.
+    let sortKey: LogSortKey?
 
     var isFlexible: Bool { width == nil }
 
     /// The columns in their default order and widths.
     static let all: [LogColumn] = [
-        LogColumn(id: .time, title: "Time", width: 86, minWidth: 78, alignment: .leading),
-        LogColumn(id: .method, title: "Method", width: 52, minWidth: 46, alignment: .leading),
-        LogColumn(id: .status, title: "Status", width: 48, minWidth: 44, alignment: .leading),
-        LogColumn(id: .host, title: "Host", width: 158, minWidth: 70, alignment: .leading),
-        LogColumn(id: .path, title: "Path", width: nil, minWidth: 150, alignment: .leading),
-        LogColumn(id: .latency, title: "Latency", width: 90, minWidth: 74, alignment: .trailing),
-        LogColumn(id: .requestSize, title: "Request", width: 62, minWidth: 50, alignment: .trailing),
-        LogColumn(id: .responseSize, title: "Response", width: 70, minWidth: 56, alignment: .trailing),
+        LogColumn(id: .time, title: "Time", width: 86, minWidth: 78, alignment: .leading, sortKey: .time),
+        LogColumn(id: .method, title: "Method", width: 52, minWidth: 46, alignment: .leading, sortKey: .method),
+        LogColumn(id: .status, title: "Status", width: 48, minWidth: 44, alignment: .leading, sortKey: .status),
+        LogColumn(id: .host, title: "Host", width: 158, minWidth: 70, alignment: .leading, sortKey: .host),
+        LogColumn(id: .path, title: "Path", width: nil, minWidth: 150, alignment: .leading, sortKey: .path),
+        LogColumn(id: .latency, title: "Latency", width: 90, minWidth: 74, alignment: .trailing, sortKey: .latency),
+        LogColumn(id: .requestSize, title: "Request", width: 62, minWidth: 50, alignment: .trailing, sortKey: .requestSize),
+        LogColumn(id: .responseSize, title: "Response", width: 70, minWidth: 56, alignment: .trailing, sortKey: .responseSize),
     ]
 
     /// The columns that fit in the given width. When the table is too narrow,
@@ -58,6 +60,17 @@ struct LogColumn: Identifiable, Equatable {
         let columnsWidth = columns.reduce(0) { $0 + ($1.width ?? $1.minWidth) }
         let gaps = LogTableMetrics.columnSpacing * CGFloat(max(columns.count - 1, 0))
         return columnsWidth + gaps + LogTableMetrics.horizontalPadding * 2
+    }
+}
+
+extension LogSortKey {
+    /// The direction used the first time a column is clicked.
+    /// Text columns start from A, the others start from the largest or newest value.
+    var ascendingFirst: Bool {
+        switch self {
+        case .method, .host, .path: return true
+        case .time, .status, .latency, .requestSize, .responseSize: return false
+        }
     }
 }
 
@@ -116,6 +129,29 @@ enum LogTableFormat {
         // Without a stored path, show the URL without its query.
         let urlWithoutQuery = query.isEmpty ? log.url : String(log.url.dropLast(query.count))
         return (urlWithoutQuery, query)
+    }
+
+    /// Builds text with the first case-insensitive match of `term` given a highlight background.
+    /// A plain range search, run only when a row is drawn. An empty term returns the text as is.
+    static func highlighted(_ text: String, term: String, color: Color, highlight: Color) -> AttributedString {
+        var result = AttributedString()
+        guard !term.isEmpty,
+              let match = text.range(of: term, options: .caseInsensitive) else {
+            var plain = AttributedString(text)
+            plain.foregroundColor = color
+            return plain
+        }
+        var before = AttributedString(String(text[..<match.lowerBound]))
+        var found = AttributedString(String(text[match]))
+        var after = AttributedString(String(text[match.upperBound...]))
+        before.foregroundColor = color
+        found.foregroundColor = color
+        found.backgroundColor = highlight
+        after.foregroundColor = color
+        result.append(before)
+        result.append(found)
+        result.append(after)
+        return result
     }
 
     enum LatencyClass {

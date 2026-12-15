@@ -25,6 +25,8 @@ public final class LogListInteractor: ObservableObject {
     /// When set, the list shows only logs whose host is exactly this value.
     /// It is applied in the database, together with the search text.
     @Published public var hostFilter: String?
+    /// The order of the list. It is applied in the database, so every page follows it.
+    @Published public private(set) var sortOrder: LogSortOrder = .newestFirst
 
     private var itemsPerPage: Int = 50
     private var loadedOffset: Int = 0
@@ -54,18 +56,29 @@ public final class LogListInteractor: ObservableObject {
             .sink { [weak self] _ in self?.resetAndLoadLogs() }
             .store(in: &cancellables)
 
+        $sortOrder
+            .dropFirst()
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.resetAndLoadLogs() }
+            .store(in: &cancellables)
+
         newLogPublisher
             .receive(on: DispatchQueue.main)
             .sink { [weak self] newLog in
                 guard let self = self else { return }
                 // A new log from another host does not belong in a host-filtered list.
                 if let host = self.hostFilter, newLog.host != host { return }
-                if !self.logs.contains(where: { $0.id == newLog.id }) {
+                guard !self.logs.contains(where: { $0.id == newLog.id }) else { return }
+                self.totalLogsCount += 1
+                // Only the newest first order has a fixed place for a new log: the top.
+                // With any other order the log is not added to the list, so nothing moves.
+                // It shows up after the next reload, and the count still goes up.
+                if self.sortOrder == .newestFirst {
                     self.logs.insert(newLog, at: 0)
-                    self.totalLogsCount += 1
                     self.loadedOffset += 1
-                    self.updateHasMoreLogsState()
                 }
+                self.updateHasMoreLogsState()
             }
             .store(in: &cancellables)
 
@@ -79,6 +92,22 @@ public final class LogListInteractor: ObservableObject {
     /// Shows logs from one host only, or from all hosts when `host` is nil.
     public func setHostFilter(_ host: String?) {
         hostFilter = host
+    }
+
+    /// Sorts by `key`. Choosing the column that is already sorted flips the direction.
+    /// A new column starts in the direction given by `ascendingFirst`.
+    public func sort(by key: LogSortKey, ascendingFirst: Bool) {
+        if sortOrder.key == key {
+            sortOrder.ascending.toggle()
+        } else {
+            sortOrder = LogSortOrder(key: key, ascending: ascendingFirst)
+        }
+    }
+
+    /// Removes the search text and the host filter, so all logs show again.
+    public func clearFilters() {
+        searchText = ""
+        hostFilter = nil
     }
 
     private func resetAndLoadLogs() {
@@ -100,14 +129,17 @@ public final class LogListInteractor: ObservableObject {
         let generation = loadGeneration
         let searchText = self.searchText
         let host = self.hostFilter
+        let sort = self.sortOrder
+        let limit = itemsPerPage
 
         Task {
             do {
                 let (fetchedLogs, totalCount) = try await fetchPaginatedLogs.loadPage(
                     offset: offset,
-                    limit: itemsPerPage,
+                    limit: limit,
                     searchText: searchText,
-                    host: host
+                    host: host,
+                    sort: sort
                 )
                 await MainActor.run {
                     guard generation == self.loadGeneration else { return }
@@ -124,6 +156,10 @@ public final class LogListInteractor: ObservableObject {
                     self.loadedOffset = offset + fetchedLogs.count
                     self.totalLogsCount = totalCount
                     self.updateHasMoreLogsState()
+                    // A short page means the database has no more rows, whatever the count says.
+                    if fetchedLogs.count < limit {
+                        self.hasMoreLogs = false
+                    }
                     self.isLoading = false
                 }
             } catch {
@@ -159,8 +195,11 @@ public final class LogListInteractor: ObservableObject {
         }
     }
 
+    // Compares rows read from the database with the total, not rows in the list.
+    // With a sort other than newest first, a new log raises the total but is not added,
+    // so the next page read picks up the one extra row and the list can still end.
     private func updateHasMoreLogsState() {
-        hasMoreLogs = logs.count < totalLogsCount
+        hasMoreLogs = loadedOffset < totalLogsCount
     }
 
     public func deleteAllLogs() {

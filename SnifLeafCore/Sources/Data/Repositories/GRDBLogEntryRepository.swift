@@ -16,8 +16,8 @@ public final class GRDBLogEntryRepository: LogEntryRepository, LogEntryWriter {
         self.manager = manager
     }
 
-    public func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?) async throws -> [SnifLeafDomain.LogEntry] {
-        let coreLogs = try await manager.fetchLogs(limit: limit, offset: offset, searchText: searchText, host: host)
+    public func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?, sort: LogSortOrder) async throws -> [SnifLeafDomain.LogEntry] {
+        let coreLogs = try await manager.fetchLogs(limit: limit, offset: offset, searchText: searchText, host: host, sort: sort)
         return coreLogs.map { $0.toDomain() }
     }
 

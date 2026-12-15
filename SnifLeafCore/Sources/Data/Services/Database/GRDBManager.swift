@@ -8,6 +8,7 @@
 import Foundation
 import Combine
 import GRDB
+import SnifLeafDomain
 
 public class GRDBManager: ObservableObject {
     public static let shared = GRDBManager()
@@ -187,15 +188,42 @@ public class GRDBManager: ObservableObject {
         return query
     }
 
-    public func fetchLogs(limit: Int, offset: Int, searchText: String, host: String? = nil) async throws -> [LogEntry] {
+    public func fetchLogs(
+        limit: Int,
+        offset: Int,
+        searchText: String,
+        host: String? = nil,
+        sort: LogSortOrder = .newestFirst
+    ) async throws -> [LogEntry] {
         return try await dbPool.read { db in
             let query = self.applyLogFilters(
-                to: LogEntry.order(LogEntry.Columns.timestamp.desc),
+                to: LogEntry.all().order(self.orderings(for: sort)),
                 searchText: searchText,
                 host: host
             )
             return try query.limit(limit, offset: offset).fetchAll(db)
         }
+    }
+
+    /// ORDER BY terms for a sort. Each sort key maps to a fixed column, so the SQL never
+    /// contains text from the UI. Text columns compare without case. The id comes last,
+    /// in the same direction, so rows with equal values keep a fixed order between pages.
+    private func orderings(for sort: LogSortOrder) -> [SQLOrdering] {
+        let expression: SQLExpression
+        switch sort.key {
+        case .time: expression = LogEntry.Columns.timestamp.sqlExpression
+        case .method: expression = LogEntry.Columns.method.collating(.nocase)
+        case .status: expression = LogEntry.Columns.statusCode.sqlExpression
+        case .host: expression = LogEntry.Columns.host.collating(.nocase)
+        case .path: expression = LogEntry.Columns.path.collating(.nocase)
+        case .latency: expression = LogEntry.Columns.latency.sqlExpression
+        case .requestSize: expression = LogEntry.Columns.requestSize.sqlExpression
+        case .responseSize: expression = LogEntry.Columns.responseSize.sqlExpression
+        }
+        if sort.ascending {
+            return [expression.asc, LogEntry.Columns.id.asc]
+        }
+        return [expression.desc, LogEntry.Columns.id.desc]
     }
 
     public func fetchLogsCount(searchText: String, host: String? = nil) async throws -> Int {

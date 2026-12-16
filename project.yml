@@ -30,6 +30,12 @@ targets:
     type: application
     sources:
       - SnifLeaf/macOS
+      # Bundled so MitmProcessManager can find mitmdump and the addon.
+      - path: Vendors/mitmproxy.app
+        type: folder
+        buildPhase: resources
+      - path: Vendors/snifleaf_inspector.py
+        buildPhase: resources
     configFiles:
       Debug: configs/SnifLeaf-macOS-Debug.xcconfig
       Release: configs/SnifLeaf-macOS-Release.xcconfig

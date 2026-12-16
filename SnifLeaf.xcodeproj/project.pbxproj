@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5A1F1EAFC0DE000000000001 /* mitmproxy.app in Resources */ = {isa = PBXBuildFile; fileRef = 5A1F1EAFC0DE000000000003 /* mitmproxy.app */; };
+		5A1F1EAFC0DE000000000002 /* snifleaf_inspector.py in Resources */ = {isa = PBXBuildFile; fileRef = 5A1F1EAFC0DE000000000004 /* snifleaf_inspector.py */; };
 		1DAE3574413E6DF158051DB5 /* DebugProxyPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C73166F80903E5B5594286E /* DebugProxyPreview.swift */; };
 		651CD211E0ED64B182775EF5 /* SettingsPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDEBFB97C2282C9242DCAE74 /* SettingsPresentationTests.swift */; };
 		4FA542BD14ABF662BF8D7FFE /* ProxyConsoleLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C94A73C075BC7E79348B052 /* ProxyConsoleLogTests.swift */; };
@@ -317,6 +319,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		5A1F1EAFC0DE000000000003 /* mitmproxy.app */ = {isa = PBXFileReference; lastKnownFileType = folder; name = mitmproxy.app; path = Vendors/mitmproxy.app; sourceTree = SOURCE_ROOT; };
+		5A1F1EAFC0DE000000000004 /* snifleaf_inspector.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = snifleaf_inspector.py; sourceTree = "<group>"; };
 		E06736AF01E464BA0A44B79D /* LogListBehaviorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogListBehaviorTests.swift; sourceTree = "<group>"; };
 		BFB83610F56FC4896CAF8FF8 /* InspectorLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorLogicTests.swift; sourceTree = "<group>"; };
 		8DD04833B87914FCE3074839 /* AnomalyPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnomalyPresentationTests.swift; sourceTree = "<group>"; };
@@ -546,6 +550,15 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		5A1F1EAFC0DE000000000005 /* Vendors */ = {
+			isa = PBXGroup;
+			children = (
+				5A1F1EAFC0DE000000000003 /* mitmproxy.app */,
+				5A1F1EAFC0DE000000000004 /* snifleaf_inspector.py */,
+			);
+			path = Vendors;
+			sourceTree = "<group>";
+		};
 		016A3FEC7D728A8F027240C0 /* Benchmark */ = {
 			isa = PBXGroup;
 			children = (
@@ -804,6 +817,7 @@
 				3541B6ADC88419C0AE2C2B0F /* SnifLeafCore */,
 				CB7A4FCDFDA6BA0839C5DD85 /* SnifLeafDomain */,
 				A235E3CAA172158A71109A5B /* Tests */,
+				5A1F1EAFC0DE000000000005 /* Vendors */,
 				7AA2A425B8C6EFE7ABBC662D /* Products */,
 			);
 			sourceTree = "<group>";
@@ -1487,6 +1501,8 @@
 			files = (
 				9559300C3CD8D0015599084F /* Assets.xcassets in Resources */,
 				DAABEE8BC9EE2497CA0396C5 /* Preview Assets.xcassets in Resources */,
+				5A1F1EAFC0DE000000000001 /* mitmproxy.app in Resources */,
+				5A1F1EAFC0DE000000000002 /* snifleaf_inspector.py in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

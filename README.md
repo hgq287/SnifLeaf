@@ -1,19 +1,23 @@
 # SnifLeaf
 
-SnifLeaf is a native macOS app for inspecting HTTP and HTTPS traffic. It uses the bundled mitmproxy to capture requests and responses, and stores them locally so you can review them later.
+SnifLeaf is a native macOS app for looking at HTTP and HTTPS traffic. It uses mitmproxy to capture requests and responses, and saves them in a local SQLite database so you can look at them later.
+
+![Live logs](Assets/live-logs.png)
 
 ## Features
 
-- Capture HTTP and HTTPS traffic while the system proxy points to SnifLeaf
-- Browse captured requests and responses
-- Search captured logs
-- Inspect headers and bodies
-- Keep captured logs in a local SQLite database
+- Live Logs: a table of captured requests. You can sort by any column, search, filter with chips, and choose which columns to show.
+- Inspector: see the headers and body of a request and its response. Bodies can be shown pretty or raw.
+- Benchmarks: compare latency by category or by endpoint, with P95 and a latency histogram.
+- Anomalies: flag requests that are much slower than usual for their host. This uses a local Core ML model.
+- Proxy Control: start and stop the capture proxy and read its output.
+- Dark and light themes, and a higher contrast option.
+- All data stays on your Mac.
 
 ## Requirements
 
-- macOS 15 or later
-- Xcode 16 or later, if you build from source
+- macOS and a recent version of Xcode, if you build from source.
+- The project does not set a deployment target, so the minimum macOS version follows your Xcode SDK. To build for an older macOS, pass a target, for example `MACOSX_DEPLOYMENT_TARGET=26.0`.
 
 ## Build and run
 
@@ -23,34 +27,60 @@ cd SnifLeaf
 open SnifLeaf.xcodeproj
 ```
 
-mitmdump is already bundled with the app. You do not need to install mitmproxy separately.
+Select the `SnifLeaf-macOS` scheme and run it.
 
 ## Capture traffic
 
-1. Open SnifLeaf and start the proxy.
+1. Open SnifLeaf, go to Proxy Control, and start the proxy. It listens on `127.0.0.1:8080`.
 2. In System Settings, open Network, select your network, and open the proxy settings. Turn on Web Proxy (HTTP) and Secure Web Proxy (HTTPS). Set the server to `127.0.0.1` and the port to `8080`.
-3. To inspect HTTPS traffic, open http://mitm.it in your browser, download the certificate, and trust it in Keychain Access.
+3. To read HTTPS traffic, open http://mitm.it in your browser, download the certificate, and trust it in Keychain Access.
 4. When you finish, stop the proxy in SnifLeaf and turn the system proxy off.
 
-The proxy and certificate steps are required before SnifLeaf can read HTTPS traffic.
+SnifLeaf does not change your system proxy settings for you.
+
+### Current limitation
+
+A copy of mitmproxy is kept in `Vendors/mitmproxy.app`, but the Xcode project does not copy it or `snifleaf_inspector.py` into the app yet. Until this is fixed, starting the proxy from a fresh build fails with "mitmdump missing".
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+|---|---|
+| Command F | Search logs |
+| Command I | Show or hide the inspector |
+| Command K | Clear all logs (asks first) |
+
+## Debug options
+
+These environment variables only work in Debug builds. They are useful for trying the app without real traffic. None of them write to the database.
+
+| Variable | What it does |
+|---|---|
+| `SNIFLEAF_FAKE_LIVE_LOGS=<seconds>` | Adds a fake request every few seconds |
+| `SNIFLEAF_FAKE_ANOMALIES=<count>` | Shows fake anomalies |
+| `SNIFLEAF_PREVIEW_PROXY_RUNNING=1` | Shows Proxy Control as if the proxy is running |
 
 ## Screenshots
+
+### Live logs, light theme
+
+![Live logs in the light theme](Assets/live-logs-light.png)
+
+### Inspector
+
+![Inspector](Assets/inspector.png)
+
+### Benchmarks
+
+![Benchmarks](Assets/benchmarks.png)
+
+### Anomalies
+
+![Anomalies](Assets/anomalies.png)
 
 ### Proxy control
 
 ![Proxy control](Assets/proxy-control.jpg)
-
-### Log details
-
-![Log details](Assets/log-details.jpg)
-
-### Live traffic
-
-![Live traffic](Assets/live-logs.jpg)
-
-### Benchmarks
-
-![Benchmarks](Assets/benchmarks.jpg)
 
 ## Contributing
 

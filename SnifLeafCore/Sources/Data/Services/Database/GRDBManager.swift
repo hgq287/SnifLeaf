@@ -41,7 +41,11 @@ public class GRDBManager: ObservableObject {
     private var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
         
+        // Only Debug builds may recreate the database when the schema changes.
+        // In Release, a schema mismatch must fail instead of wiping the user's logs.
+        #if DEBUG
         migrator.eraseDatabaseOnSchemaChange = true
+        #endif
 
         migrator.registerMigration("createLogEntriesTable") { db in
             try db.create(table: LogEntry.databaseTableName, ifNotExists: true) { t in

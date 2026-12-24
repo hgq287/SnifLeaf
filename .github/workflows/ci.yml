@@ -24,7 +24,6 @@ jobs:
           xcodebuild -version
           echo ""
           swift --version
-        run: swift --version
       
       - name: Build SnifLeaf-macOS
         run: |

@@ -38,9 +38,11 @@ Select the `SnifLeaf-macOS` scheme and run it.
 
 SnifLeaf does not change your system proxy settings for you.
 
-### Current limitation
+### Bundled mitmproxy
 
-A copy of mitmproxy is kept in `Vendors/mitmproxy.app`, but the Xcode project does not copy it or `snifleaf_inspector.py` into the app yet. Until this is fixed, starting the proxy from a fresh build fails with "mitmdump missing".
+The build copies `Vendors/mitmproxy.app` and `snifleaf_inspector.py` into the app, so you do not need to install mitmproxy yourself.
+
+The bundled mitmproxy is built for Intel (x86_64) only. On an Apple Silicon Mac it runs through Rosetta 2. If Rosetta is not installed, run `softwareupdate --install-rosetta` first.
 
 ## Keyboard shortcuts
 

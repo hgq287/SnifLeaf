@@ -11,12 +11,12 @@ on:
 jobs:
   build-and-test:
     name: Build and Test
-    runs-on: macos-14
-    
+    runs-on: macos-26
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-      
+
       - name: Show Xcode and Swift versions
         run: |
           XCODE_PATH=$(xcode-select -p)
@@ -24,7 +24,18 @@ jobs:
           xcodebuild -version
           echo ""
           swift --version
-      
+
+      - name: Report bundled mitmproxy architectures
+        continue-on-error: true
+        run: |
+          MITMDUMP="Vendors/mitmproxy.app/Contents/MacOS/mitmdump"
+          if [ -f "$MITMDUMP" ]; then
+            echo "mitmdump architectures:"
+            lipo -archs "$MITMDUMP" || file "$MITMDUMP"
+          else
+            echo "Bundled mitmdump not found at $MITMDUMP"
+          fi
+
       - name: Build SnifLeaf-macOS
         run: |
           xcodebuild clean build \
@@ -35,40 +46,33 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
-      
+
       - name: Run Unit Tests
         run: |
-          xcodebuild test \
-            -project SnifLeaf.xcodeproj \
-            -scheme SnifLeaf-macOS \
-            -configuration Debug \
-            -destination 'platform=macOS' \
-            -enableCodeCoverage YES \
-            -resultBundlePath TestResults.xcresult \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
-      
+          mkdir -p TestResults
+          for SCHEME in \
+            SnifLeafDomainTests \
+            SnifLeafApplicationTests \
+            SnifLeafCoreTests \
+            SharedTests \
+            SnifLeaf-macOSTests; do
+            echo "=== Running $SCHEME ==="
+            xcodebuild test \
+              -project SnifLeaf.xcodeproj \
+              -scheme "$SCHEME" \
+              -configuration Debug \
+              -destination 'platform=macOS' \
+              -enableCodeCoverage YES \
+              -resultBundlePath "TestResults/$SCHEME.xcresult" \
+              CODE_SIGN_IDENTITY="" \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGNING_ALLOWED=NO
+          done
+
       - name: Upload Test Results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-results
-          path: TestResults.xcresult
+          path: TestResults
           retention-days: 30
-      
-      - name: Generate Code Coverage Report
-        if: always()
-        run: |
-          xcrun xccov view --report --only-targets TestResults.xcresult > coverage.txt || true
-      
-      - name: Upload Coverage to Codecov
-        if: always() && secrets.CODECOV_TOKEN != ''
-        uses: codecov/codecov-action@v4
-        with:
-          files: ./coverage.txt
-          token: ${{ secrets.CODECOV_TOKEN }}
-          fail_ci_if_error: false
-          verbose: true
-          xcode: true
-          xcode_archive_path: TestResults.xcresult

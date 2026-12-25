@@ -12,6 +12,7 @@ import SnifLeafDomain
 /// The screens shown in the sidebar.
 enum SidebarTab: String, CaseIterable, Identifiable {
     case liveLogs = "Live Logs"
+    case captureStatus = "Capture Status"
     case benchmarks = "Benchmarks"
     case anomalies = "AI Anomaly Detection"
     case proxyControl = "Proxy Control"
@@ -24,6 +25,7 @@ enum SidebarTab: String, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .liveLogs: return "waveform.path.ecg"
+        case .captureStatus: return "eye"
         case .benchmarks: return "chart.bar"
         case .anomalies: return "exclamationmark.triangle"
         case .proxyControl: return "checkmark.shield"
@@ -35,7 +37,7 @@ enum SidebarTab: String, CaseIterable, Identifiable {
     /// it sits at the bottom of the sidebar.
     var section: SidebarSection? {
         switch self {
-        case .liveLogs: return .capture
+        case .liveLogs, .captureStatus: return .capture
         case .benchmarks, .anomalies: return .analyze
         case .proxyControl: return .proxy
         case .settings: return nil

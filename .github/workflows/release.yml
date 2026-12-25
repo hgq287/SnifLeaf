@@ -8,25 +8,25 @@ on:
 jobs:
   build-and-release:
     name: Build and Release
-    runs-on: macos-14
-    
+    runs-on: macos-26
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-      
+
       - name: Show Xcode version
         run: |
           XCODE_PATH=$(xcode-select -p)
           echo "Using Xcode at: $XCODE_PATH"
           xcodebuild -version
-      
+
       - name: Extract version from tag
         id: tag_version
         run: |
           TAG_NAME=${GITHUB_REF#refs/tags/}
-          echo "version=$TAG_NAME" >> $GITHUB_OUTPUT
+          echo "version=$TAG_NAME" >> "$GITHUB_OUTPUT"
           echo "Tag version: $TAG_NAME"
-      
+
       - name: Build and Archive
         run: |
           xcodebuild archive \
@@ -39,31 +39,42 @@ jobs:
             CODE_SIGNING_REQUIRED=YES \
             CODE_SIGNING_ALLOWED=YES \
             DEVELOPMENT_TEAM="${{ secrets.MACOS_DEVELOPMENT_TEAM }}"
-      
+
       - name: Extract Application from Archive
         run: |
           mkdir -p ./build/export
           cp -R ./build/SnifLeaf.xcarchive/Products/Applications/SnifLeaf-macOS.app ./build/export/
-      
-      - name: Package Application
+
+      - name: Package DMG and ZIP
         run: |
-          cd build/export
-          zip -r ../../SnifLeaf-${{ steps.tag_version.outputs.version }}.zip SnifLeaf-macOS.app
-          cd ../..
-      
+          VERSION="${{ steps.tag_version.outputs.version }}"
+          DMG_STAGING="./build/dmg-staging"
+          rm -rf "$DMG_STAGING"
+          mkdir -p "$DMG_STAGING"
+          cp -R ./build/export/SnifLeaf-macOS.app "$DMG_STAGING/"
+          ln -s /Applications "$DMG_STAGING/Applications"
+          hdiutil create \
+            -volname "SnifLeaf $VERSION" \
+            -srcfolder "$DMG_STAGING" \
+            -ov \
+            -format UDZO \
+            "SnifLeaf-$VERSION.dmg"
+          (cd build/export && zip -r "../../SnifLeaf-$VERSION.zip" SnifLeaf-macOS.app)
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
-          files: SnifLeaf-${{ steps.tag_version.outputs.version }}.zip
+          files: |
+            SnifLeaf-${{ steps.tag_version.outputs.version }}.dmg
+            SnifLeaf-${{ steps.tag_version.outputs.version }}.zip
           name: Release ${{ steps.tag_version.outputs.version }}
           body: |
             ## SnifLeaf ${{ steps.tag_version.outputs.version }}
-            
+
             ### Installation
-            1. Download `SnifLeaf-${{ steps.tag_version.outputs.version }}.zip`
-            2. Extract the archive
-            3. Move `SnifLeaf-macOS.app` to your Applications folder
-            
+            1. Download `SnifLeaf-${{ steps.tag_version.outputs.version }}.dmg` (or the `.zip` archive).
+            2. Open the DMG and drag `SnifLeaf-macOS.app` into your Applications folder.
+
             ### Changes
             See [CHANGELOG.md](CHANGELOG.md) for details.
           draft: false

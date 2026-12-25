@@ -8,17 +8,9 @@
 import Foundation
 
 open class NetworkingFactory: INetworkingFactory {
-    
-    public init() {
-        print("Initialize \(self)")
-    }
-    
+    public init() {}
+
     public func alamofireManager() -> IHTTPManager {
         return AlamofireManager()
     }
-    
-    public func afnetworkingManager() -> IHTTPManager {
-        return AFNetworkingManager()
-    }
-    
 }

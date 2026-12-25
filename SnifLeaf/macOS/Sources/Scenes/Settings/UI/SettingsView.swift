@@ -4,15 +4,23 @@
 //
 //  Created by Hg Q. on 12/6/25.
 //
-//  The app header, the appearance choices and the About section.
+//  Appearance, privacy, retention, and About sections.
 //
 
 import SwiftUI
 import AppKit
+import SnifLeafApplication
 
 struct SettingsView: View {
+    @EnvironmentObject var appState: AppState
     @AppStorage(AppearanceStorageKey.mode) private var appearance: AppearanceMode = .defaultMode
     @AppStorage(AppearanceStorageKey.highContrast) private var highContrast = false
+    @AppStorage(HeaderRedactionPolicy.userDefaultsKey) private var redactSensitiveHeaders = true
+    @AppStorage(RetentionStorageKey.maxAgeDays) private var retentionMaxAgeDays = AppConfig.defaultRetentionDays
+    @AppStorage(RetentionStorageKey.maxRowCount) private var retentionMaxRowCount = AppConfig.defaultRetentionMaxRows
+
+    @State private var cleanupStatus: String?
+    @State private var isCleaningUp = false
 
     private static let repositoryURL = URL(string: "https://github.com/hgq287/SnifLeaf")!
 
@@ -22,8 +30,6 @@ struct SettingsView: View {
         PageContainer {
             VStack(alignment: .leading, spacing: 20) {
                 appHeader
-
-                // Notifications are not implemented yet, so there is no toggle for them.
 
                 SettingsGroup(title: "Appearance") {
                     SettingsRow(label: "Theme") {
@@ -38,6 +44,59 @@ struct SettingsView: View {
                             .toggleStyle(.switch)
                             .controlSize(.small)
                             .labelsHidden()
+                    }
+                }
+
+                SettingsGroup(title: "Privacy") {
+                    SettingsRow(label: "Redact sensitive headers", showsDivider: false) {
+                        VStack(alignment: .trailing, spacing: 4) {
+                            Toggle("Redact sensitive headers", isOn: $redactSensitiveHeaders)
+                                .toggleStyle(.switch)
+                                .controlSize(.small)
+                                .labelsHidden()
+                            Text("Replaces Authorization, Proxy-Authorization, Cookie, and Set-Cookie values with [redacted] before saving.")
+                                .font(.system(size: 11))
+                                .foregroundStyle(theme.text3)
+                                .multilineTextAlignment(.trailing)
+                        }
+                    }
+                }
+
+                SettingsGroup(title: "Storage Retention") {
+                    SettingsRow(label: "Delete requests older than") {
+                        Picker("Delete requests older than", selection: $retentionMaxAgeDays) {
+                            Text("Never").tag(0)
+                            Text("3 days").tag(3)
+                            Text("7 days").tag(7)
+                            Text("30 days").tag(30)
+                        }
+                        .labelsHidden()
+                        .frame(width: 130)
+                    }
+                    SettingsRow(label: "Maximum stored requests") {
+                        Picker("Maximum stored requests", selection: $retentionMaxRowCount) {
+                            Text("Unlimited").tag(0)
+                            Text("10,000").tag(10_000)
+                            Text("50,000").tag(50_000)
+                            Text("100,000").tag(100_000)
+                        }
+                        .labelsHidden()
+                        .frame(width: 130)
+                    }
+                    SettingsRow(label: "Run cleanup", showsDivider: false) {
+                        HStack(spacing: 10) {
+                            if let cleanupStatus {
+                                Text(cleanupStatus)
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(theme.text3)
+                            }
+                            Button(isCleaningUp ? "Cleaning..." : "Clean Up Now") {
+                                runCleanup()
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .disabled(isCleaningUp)
+                        }
                     }
                 }
 
@@ -67,6 +126,16 @@ struct SettingsView: View {
         .navigationTitle("Settings")
     }
 
+    private func runCleanup() {
+        isCleaningUp = true
+        cleanupStatus = nil
+        Task { @MainActor in
+            let removed = await appState.runRetentionCleanup()
+            cleanupStatus = removed == 0 ? "Nothing to remove." : "Removed \(removed.formatted()) requests."
+            isCleaningUp = false
+        }
+    }
+
     private var appHeader: some View {
         HStack(spacing: 16) {
             Image(nsImage: NSApp.applicationIconImage)
@@ -87,68 +156,57 @@ struct SettingsView: View {
     }
 }
 
-/// A titled group of rows, like a section in a grouped form.
 private struct SettingsGroup<Content: View>: View {
     let title: String
-    @ViewBuilder let content: () -> Content
-
+    @ViewBuilder var content: () -> Content
     @Environment(\.theme) private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title.uppercased())
                 .font(.system(size: 11, weight: .semibold))
-                .kerning(0.44)
+                .tracking(0.4)
                 .foregroundStyle(theme.text3)
-                .padding(.leading, 4)
-                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, 4)
+
             VStack(spacing: 0) {
                 content()
             }
             .background(theme.bgCard, in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.line, lineWidth: 1))
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(title)
     }
 }
 
-/// One row: a label on the left and a control on the right. Without a label the
-/// content starts at the left edge.
 private struct SettingsRow<Content: View>: View {
     var label: String? = nil
     var showsDivider = true
-    @ViewBuilder let content: () -> Content
-
+    @ViewBuilder var content: () -> Content
     @Environment(\.theme) private var theme
 
     var body: some View {
-        HStack(spacing: 12) {
-            if let label {
-                Text(label)
-                    .foregroundStyle(theme.text1)
-                Spacer(minLength: 12)
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                if let label {
+                    Text(label)
+                        .font(.system(size: 13))
+                        .foregroundStyle(theme.text1)
+                    Spacer(minLength: 12)
+                }
+                content()
+                if label == nil {
+                    Spacer(minLength: 0)
+                }
             }
-            content()
-            if label == nil {
-                Spacer(minLength: 0)
-            }
-        }
-        .font(.system(size: 13))
-        .padding(.horizontal, 16)
-        .frame(minHeight: 40)
-        .overlay(alignment: .bottom) {
-            if showsDivider {
-                Rectangle().fill(theme.line).frame(height: 1)
-            }
-        }
-    }
-}
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
 
-// MARK: - Preview
-struct SettingsView_Previews: PreviewProvider {
-    static var previews: some View {
-        SettingsView()
-            .previewDisplayName("Settings View")
+            if showsDivider {
+                Rectangle()
+                    .fill(theme.line)
+                    .frame(height: 1)
+                    .padding(.leading, 14)
+            }
+        }
     }
 }

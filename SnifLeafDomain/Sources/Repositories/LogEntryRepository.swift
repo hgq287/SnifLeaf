@@ -2,29 +2,96 @@
 //  LogEntryRepository.swift
 //  SnifLeafDomain
 //
-//  Port: repository protocol for log entry persistence.
+//  Repository protocol for log entry persistence.
 //
 
 import Foundation
 
+/// Cursor for keyset pagination on time-ordered log lists.
+public struct LogPageCursor: Equatable, Sendable {
+    public let timestamp: Date
+    public let id: Int64
+
+    public init(timestamp: Date, id: Int64) {
+        self.timestamp = timestamp
+        self.id = id
+    }
+}
+
 public protocol LogEntryRepository: AnyObject {
-    /// Loads one page of logs in the given sort order.
-    /// `searchText` is a substring match. `host`, when set, keeps only logs whose host is exactly that value.
-    /// `filter` holds the method and status chips. All filters apply together.
-    /// The sort is done in the database, so pages stay correct across all rows.
-    func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?, filter: LogQueryFilter, sort: LogSortOrder) async throws -> [LogEntry]
-    /// Counts logs with the same filters as `fetchLogs`.
+    /// Loads one page of summary rows (without large bodies) in the given sort order.
+    func fetchLogs(
+        limit: Int,
+        offset: Int,
+        searchText: String,
+        host: String?,
+        filter: LogQueryFilter,
+        sort: LogSortOrder
+    ) async throws -> [LogEntry]
+
+    /// Loads one page using keyset pagination when sorting by time, or falls back to offset.
+    func fetchLogs(
+        limit: Int,
+        cursor: LogPageCursor?,
+        offset: Int,
+        searchText: String,
+        host: String?,
+        filter: LogQueryFilter,
+        sort: LogSortOrder
+    ) async throws -> [LogEntry]
+
+    /// Loads one full log entry including request and response bodies.
+    func fetchLog(by id: Int64) async throws -> LogEntry?
+
+    /// Loads full log entries (with bodies) for a list of IDs, preserving order when possible.
+    func fetchLogs(ids: [Int64]) async throws -> [LogEntry]
+
+    /// Counts logs with the same filters as fetchLogs.
     func fetchLogsCount(searchText: String, host: String?, filter: LogQueryFilter) async throws -> Int
+
     /// Totals over all stored logs, computed in the database.
     func fetchLogSummary() async throws -> LogSummary
+
     /// The hosts with the most stored logs, most first.
     func fetchTopHosts(limit: Int) async throws -> [HostLogCount]
+
     func insert(_ log: LogEntry) async throws
+    func insertBatch(_ logs: [LogEntry]) async throws
+
+    /// Deletes logs by ID and returns the removed full entries so the caller can support undo.
+    func deleteLogs(ids: [Int64]) async throws -> [LogEntry]
+
+    /// Restores previously deleted entries back into storage.
+    func restoreLogs(_ logs: [LogEntry]) async throws
+
     func deleteAllLogEntries() async throws
+
+    /// Removes logs older than maxAgeDays or beyond maxRowCount. Returns how many rows were removed.
+    func applyRetention(maxAgeDays: Int, maxRowCount: Int) async throws -> Int
 }
 
 public extension LogEntryRepository {
-    /// No method or status filter.
+    func fetchLogs(
+        limit: Int,
+        cursor: LogPageCursor?,
+        offset: Int,
+        searchText: String,
+        host: String?,
+        filter: LogQueryFilter,
+        sort: LogSortOrder
+    ) async throws -> [LogEntry] {
+        try await fetchLogs(limit: limit, offset: offset, searchText: searchText, host: host, filter: filter, sort: sort)
+    }
+
+    func fetchLog(by id: Int64) async throws -> LogEntry? { nil }
+    func fetchLogs(ids: [Int64]) async throws -> [LogEntry] { [] }
+    func insertBatch(_ logs: [LogEntry]) async throws {
+        for log in logs { try await insert(log) }
+    }
+    func deleteLogs(ids: [Int64]) async throws -> [LogEntry] { [] }
+    func restoreLogs(_ logs: [LogEntry]) async throws {}
+    func applyRetention(maxAgeDays: Int, maxRowCount: Int) async throws -> Int { 0 }
+
     func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?, sort: LogSortOrder) async throws -> [LogEntry] {
         try await fetchLogs(limit: limit, offset: offset, searchText: searchText, host: host, filter: .none, sort: sort)
     }
@@ -33,7 +100,6 @@ public extension LogEntryRepository {
         try await fetchLogsCount(searchText: searchText, host: host, filter: .none)
     }
 
-    /// Newest first, the order used before sorting was added.
     func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?) async throws -> [LogEntry] {
         try await fetchLogs(limit: limit, offset: offset, searchText: searchText, host: host, sort: .newestFirst)
     }
@@ -78,10 +144,10 @@ public struct LogSortOrder: Equatable, Sendable {
 /// Request counts by status class and the average latency over all stored logs.
 public struct LogSummary: Equatable {
     public var totalCount: Int
-    public var successCount: Int      // 2xx
-    public var redirectCount: Int     // 3xx
-    public var clientErrorCount: Int  // 4xx
-    public var serverErrorCount: Int  // 5xx
+    public var successCount: Int
+    public var redirectCount: Int
+    public var clientErrorCount: Int
+    public var serverErrorCount: Int
     /// Mean latency in seconds. Zero when there are no logs.
     public var averageLatency: Double
 

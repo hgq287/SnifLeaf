@@ -61,12 +61,14 @@ struct SceneTitleView: View {
             case (nil, false):
                 return requestCountText(total)
             }
+        case .captureStatus:
+            return "Live state, local storage, and privacy"
         case .benchmarks:
             return "Latency and errors by \(appState.selectedDimension.rawValue.lowercased())"
         case .anomalies:
             return "Unusual requests in recent traffic"
         case .proxyControl:
-            return proxy.isProxyRunning ? "Running on \(ProxyAddress.display)" : "Stopped"
+            return proxy.isProxyRunning ? "Running on \(proxy.listenAddressDisplay)" : proxy.state.label
         case .settings:
             return "About SnifLeaf"
         }
@@ -111,7 +113,7 @@ struct CaptureControl: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(theme.text1)
                 separator
-                Text(ProxyAddress.display)
+                Text(proxy.listenAddressDisplay)
                     .font(.system(size: 12, design: .monospaced))
                     .foregroundStyle(theme.text2)
                 separator
@@ -133,11 +135,12 @@ struct CaptureControl: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .fixedSize()
-        .help(startError.map { "Proxy failed to start: \($0)" } ?? "")
+        .help((startError ?? proxy.lastError).map { "Proxy error: \($0)" } ?? "")
     }
 
     private var statusText: String {
-        if isStarting { return "Starting" }
+        if isStarting || proxy.state == .starting { return "Starting" }
+        if case .failed = proxy.state { return "Proxy error" }
         return proxy.isProxyRunning ? "Recording" : "Proxy stopped"
     }
 

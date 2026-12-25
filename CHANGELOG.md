@@ -1,7 +1,29 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),  
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+- Capture Status view showing proxy state, PID, uptime, bundled mitmproxy architecture, database and CA paths, session counters, and recent stderr lines.
+- Copy as cURL from the inspector and log table context menu with POSIX shell escaping.
+- Export selected or filtered requests as JSON or a cURL shell script.
+- Delete single or selected log entries with confirmation for multiple rows and an undo banner.
+- Sensitive header redaction (`Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`) enabled by default before SQLite storage, configurable in Settings.
+- SnifLeaf owned mitmproxy CA folder (`~/Library/Application Support/SnifLeaf/mitmproxy`) passed via `--set confdir`.
+- Automatic and manual storage retention cleanup (default 7 days and 50,000 rows).
+- Generic data driven traffic categorization rules with optional user JSON overrides.
+- CONTRIBUTING.md, SECURITY.md, and DMG packaging in the release workflow.
+
+### Changed
+- Disabled App Sandbox on macOS so local and DMG builds can launch bundled `mitmdump`.
+- Set explicit `MACOSX_DEPLOYMENT_TARGET = 26.0` and updated CI to run all five unit test schemes.
+- Supervised `MitmProcessManager` with generation guards, port in use detection, TCP readiness checks, separate stdout and stderr pipes, staged SIGTERM to SIGKILL shutdown, flush on stop, and app quit cleanup.
+- Serialized database writes into batched SQLite transactions with captured and failed insert counters.
+- Optimized large payload scrolling by omitting body blobs from list queries, lazy loading full bodies on selection, adding NOCASE sort indexes, and using keyset pagination for time sorting.
+- Surfaced SQLite startup and migration errors in the UI instead of only printing them.
+
+### Removed
+- Dead code: `CustomToolbarView`, `RootView`, `SectionView`, `AFNetworkingManager`, `NioClient`, `AlamofireHTTPService`, unused launch notification prompt, and malformed `SNIFLEAF_DATABASE_KEY` plist entry.

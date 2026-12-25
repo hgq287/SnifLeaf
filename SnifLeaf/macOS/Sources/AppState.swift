@@ -7,11 +7,11 @@
 
 import Foundation
 import SwiftUI
+import AppKit
 import Shared
 import SnifLeafCore
 import SnifLeafApplication
 import SnifLeafDomain
-import UserNotifications
 import Combine
 
 @MainActor
@@ -23,6 +23,7 @@ public final class AppState: ObservableObject {
     @Published public var logListInteractor: LogListInteractor
     @Published public var amomaliesInteractor: AnomaliesInteractor
     @Published public var trafficSummaryInteractor: TrafficSummaryInteractor
+    @Published public private(set) var databaseError: String?
 
     // MARK: - Benchmark state
     @Published public var categoryBenchmarks: [SnifLeafDomain.BenchmarkMetrics] = []
@@ -36,44 +37,56 @@ public final class AppState: ObservableObject {
     @Published public var isLoadingBenchmarks: Bool = false
     @Published public var benchmarkErrorMessage: String?
 
+    private let logRepository: GRDBLogEntryRepository
     private var benchmarkInteractor: BenchmarkInteractor!
     private var cancellables = Set<AnyCancellable>()
     #if DEBUG
-    // Fake live logs for trying the new requests banner. Off unless the environment asks for it.
     private var debugLiveLogFeed: AnyCancellable?
     #endif
 
     public init() {
         let dbManager = GRDBManager.shared
-        let dbURL = AppConfig.databaseURL!
+        let dbURL = AppConfig.databaseURL
         dbManager.openDatabase(databaseURL: dbURL)
         dbManager.migrateDatabase()
+        self.databaseError = dbManager.startupError
 
-        let logRepository = GRDBLogEntryRepository(manager: dbManager)
+        let repo = GRDBLogEntryRepository(manager: dbManager)
+        self.logRepository = repo
         let newLogSubject = PassthroughSubject<SnifLeafDomain.LogEntry, Never>()
-        logRepository.onLogInserted = { newLogSubject.send($0) }
+        repo.onLogInserted = { newLogSubject.send($0) }
 
         let benchmarkService = SnifLeafCore.BenchmarkService(dbPool: dbManager.dbPool)
         let benchmarkRepository = GRDBBenchmarkRepository(benchmarkService: benchmarkService)
 
-        let fetchPaginatedLogsUseCase = FetchPaginatedLogsUseCaseImpl(repository: logRepository)
-        let categorizeAndStoreUseCase = CategorizeAndStoreLogUseCaseImpl(writer: logRepository)
+        let fetchPaginatedLogsUseCase = FetchPaginatedLogsUseCaseImpl(repository: repo)
+        let categoryPolicy = TrafficCategorizationPolicy.load(from: AppConfig.categoryRulesURL)
+        let redactionPolicy = HeaderRedactionPolicy()
+        let categorizeAndStoreUseCase = CategorizeAndStoreLogUseCaseImpl(
+            writer: repo,
+            policy: categoryPolicy,
+            redactionPolicy: redactionPolicy
+        )
         let fetchBenchmarksUseCase = FetchBenchmarksUseCaseImpl(repository: benchmarkRepository)
 
-        let categorizeAndStore = categorizeAndStoreUseCase
-        let lp = LogProcessor(categorizeAndStore: categorizeAndStore)
-        let pm = MitmProcessManager(logProcessor: lp)
+        let lp = LogProcessor(categorizeAndStore: categorizeAndStoreUseCase)
+        let pm = MitmProcessManager(
+            logProcessor: lp,
+            listenHost: AppConfig.defaultListenHost,
+            listenPort: AppConfig.listenPort,
+            confdirURL: AppConfig.mitmproxyConfigURL
+        )
         logProcessor = lp
         proxyManager = pm
 
         logListInteractor = LogListInteractor(
             fetchPaginatedLogs: fetchPaginatedLogsUseCase,
-            logRepository: logRepository,
+            logRepository: repo,
             newLogPublisher: newLogSubject.eraseToAnyPublisher()
         )
         amomaliesInteractor = AnomaliesInteractor(fetchPaginatedLogs: fetchPaginatedLogsUseCase)
         trafficSummaryInteractor = TrafficSummaryInteractor(
-            repository: logRepository,
+            repository: repo,
             newLogPublisher: newLogSubject.eraseToAnyPublisher()
         )
 
@@ -82,13 +95,12 @@ public final class AppState: ObservableObject {
             fetchBenchmarksUseCase: fetchBenchmarksUseCase
         )
 
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
-            if granted {
-                print("AppState: Notification permissions granted.")
-            } else if let error = error {
-                print("AppState: Error requesting notification permissions: \(error.localizedDescription)")
+        dbManager.$startupError
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] message in
+                self?.databaseError = message
             }
-        }
+            .store(in: &cancellables)
 
         $selectedTimeRange
             .combineLatest($selectedDimension)
@@ -98,11 +110,16 @@ public final class AppState: ObservableObject {
             }
             .store(in: &cancellables)
 
+        // Ensure mitmdump is stopped cleanly when the app quits.
+        NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
+            .sink { [weak self] _ in
+                self?.proxyManager.terminateSynchronously()
+            }
+            .store(in: &cancellables)
+
         #if DEBUG
         debugLiveLogFeed = DebugLiveLogFeed.startIfRequested(sending: newLogSubject)
         #endif
-
-        print("AppState: All core components and interactors initialized.")
     }
 
     public func fetchBenchmarks() {
@@ -111,17 +128,31 @@ public final class AppState: ObservableObject {
 
     public func startup() {
         Task {
+            _ = await runRetentionCleanup()
             do {
                 try await proxyManager.startProxy()
-                print("AppState: Proxy started successfully.")
+                print("AppState: Proxy started and listening on \(proxyManager.listenAddressDisplay).")
             } catch {
-                print("AppState Error: Failed to start proxy: \(error)")
+                print("AppState Error: Failed to start proxy: \(error.localizedDescription)")
             }
         }
     }
 
     public func shutdown() {
-        print("AppState: Shutdown sequence initiated, stopping proxy...")
         proxyManager.stopProxy()
+    }
+
+    @discardableResult
+    public func runRetentionCleanup() async -> Int {
+        guard databaseError == nil else { return 0 }
+        let days = AppConfig.retentionMaxAgeDays
+        let maxRows = AppConfig.retentionMaxRowCount
+        guard days > 0 || maxRows > 0 else { return 0 }
+        do {
+            return try await logRepository.applyRetention(maxAgeDays: days, maxRowCount: maxRows)
+        } catch {
+            print("AppState: Retention cleanup failed: \(error.localizedDescription)")
+            return 0
+        }
     }
 }

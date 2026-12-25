@@ -2,6 +2,8 @@ name: SnifLeaf
 options:
   minimumXcodeGenVersion: 2.42.0
   createIntermediateGroups: true
+  deploymentTarget:
+    macOS: "26.0"
 packages:
   Alamofire:
     url: https://github.com/Alamofire/Alamofire.git
@@ -14,7 +16,7 @@ packages:
     majorVersion: 2.83.0
 targets:
   SnifLeaf-iOS:
-    platform: iOS 
+    platform: iOS
     type: application
     sources:
       - SnifLeaf/iOS
@@ -24,7 +26,7 @@ targets:
     scheme:
       environmentVariables:
         ENABLE_SIGNPOST: YES
-  #macOS application
+  # macOS application
   SnifLeaf-macOS:
     platform: macOS
     type: application
@@ -36,6 +38,10 @@ targets:
         buildPhase: resources
       - path: Vendors/snifleaf_inspector.py
         buildPhase: resources
+    settings:
+      base:
+        INFOPLIST_FILE: SnifLeaf/macOS/Info.plist
+        MACOSX_DEPLOYMENT_TARGET: "26.0"
     configFiles:
       Debug: configs/SnifLeaf-macOS-Debug.xcconfig
       Release: configs/SnifLeaf-macOS-Release.xcconfig
@@ -89,7 +95,8 @@ targets:
       - target: SnifLeafDomain
       - package: Alamofire
       - package: GRDB
-  #Test Targets
+
+  # Test Targets
   SnifLeaf-macOSTests:
     platform: macOS
     type: bundle.unit-test
@@ -97,8 +104,19 @@ targets:
       Debug: configs/SnifLeaf-macOSTests.xcconfig
     sources:
       - Tests/SnifLeaf-macOSTests
+      - path: SnifLeaf/macOS/Sources/Components/InspectorBody.swift
+      - path: SnifLeaf/macOS/Sources/Components/InspectorFormatting.swift
+      - path: SnifLeaf/macOS/Sources/Components/InspectorState.swift
+      - path: SnifLeaf/macOS/Sources/Components/LogExportFormatter.swift
+      - path: SnifLeaf/macOS/Sources/Scenes/anomalies/UI/AnomalyPresentation.swift
+      - path: SnifLeaf/macOS/Sources/Scenes/Benchmark/UI/BenchmarkPresentation.swift
+      - path: SnifLeaf/macOS/Sources/Scenes/LogList/Interactor/LogColumnLayout.swift
+      - path: SnifLeaf/macOS/Sources/Scenes/LogList/Interactor/LogListKeyboard.swift
+      - path: SnifLeaf/macOS/Sources/Scenes/LogList/Interactor/NewRequestsBanner.swift
+      - path: SnifLeaf/macOS/Sources/Scenes/ProxyControl/UI/ProxyConsoleLog.swift
+      - path: SnifLeaf/macOS/Sources/Scenes/Settings/UI/SettingsPresentation.swift
     dependencies:
-      - target: SnifLeaf-macOS
+      - target: SnifLeafDomain
     scheme:
       testTargets:
         - SnifLeaf-macOSTests
@@ -125,6 +143,7 @@ targets:
       - Tests/SharedTests
     dependencies:
       - target: Shared
+      - target: SnifLeafDomain
     scheme:
       testTargets:
         - SharedTests
@@ -151,6 +170,7 @@ targets:
       - Tests/SnifLeafApplicationTests
     dependencies:
       - target: SnifLeafApplication
+      - target: SnifLeafDomain
     scheme:
       testTargets:
         - SnifLeafApplicationTests
@@ -164,6 +184,8 @@ targets:
       - Tests/SnifLeafCoreTests
     dependencies:
       - target: SnifLeafCore
+      - target: SnifLeafDomain
+      - package: GRDB
     scheme:
       testTargets:
         - SnifLeafCoreTests

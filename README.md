@@ -1,23 +1,26 @@
 # SnifLeaf
 
-SnifLeaf is a native macOS app for looking at HTTP and HTTPS traffic. It uses mitmproxy to capture requests and responses, and saves them in a local SQLite database so you can look at them later.
+SnifLeaf is a native macOS app for looking at HTTP and HTTPS traffic. It runs a bundled mitmproxy process to capture requests and responses, and saves them in a local SQLite database so you can search, inspect, and export them later.
 
 ![Live logs](Assets/live-logs.png)
 
 ## Features
 
-- Live Logs: a table of captured requests. You can sort by any column, search, filter with chips, and choose which columns to show.
-- Inspector: see the headers and body of a request and its response. Bodies can be shown pretty or raw.
+- Live Logs: a table of captured requests with sorting, search, filter chips, column choices, and lazy body loading for large payloads.
+- Inspector: see the headers and body of a request and its response, formatted pretty or raw, and copy any request as a cURL command.
+- Export and Delete: export selected or filtered requests as JSON or a cURL shell script, and delete rows with confirmation and undo.
+- Capture Status: check proxy state, PID, uptime, bundled mitmproxy architecture, database and CA folder paths, session counters, and recent stderr output.
 - Benchmarks: compare latency by category or by endpoint, with P95 and a latency histogram.
-- Anomalies: flag requests that are much slower than usual for their host. This uses a local Core ML model.
-- Proxy Control: start and stop the capture proxy and read its output.
+- Anomalies: flag requests that are much slower than usual for their host using a local Core ML model.
+- Privacy defaults: sensitive headers (`Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`) are redacted before saving, mitmproxy stores its CA in a SnifLeaf folder, and old rows are cleaned up automatically.
 - Dark and light themes, and a higher contrast option.
 - All data stays on your Mac.
 
 ## Requirements
 
-- macOS and a recent version of Xcode, if you build from source.
-- The project does not set a deployment target, so the minimum macOS version follows your Xcode SDK. To build for an older macOS, pass a target, for example `MACOSX_DEPLOYMENT_TARGET=26.0`.
+- macOS 26.0 or newer (`MACOSX_DEPLOYMENT_TARGET = 26.0`).
+- Xcode 26 or newer if you build from source.
+- Rosetta 2 on Apple Silicon Macs (the bundled mitmproxy 12.1.1 binary is Intel x86_64).
 
 ## Build and run
 
@@ -29,18 +32,34 @@ open SnifLeaf.xcodeproj
 
 Select the `SnifLeaf-macOS` scheme and run it.
 
+To run all unit test suites from the command line:
+
+```bash
+for SCHEME in SnifLeafDomainTests SnifLeafApplicationTests SnifLeafCoreTests SharedTests SnifLeaf-macOSTests; do
+  xcodebuild test -project SnifLeaf.xcodeproj -scheme "$SCHEME" -configuration Debug -destination 'platform=macOS'
+done
+```
+
 ## Capture traffic
 
-1. Open SnifLeaf, go to Proxy Control, and start the proxy. It listens on `127.0.0.1:8080`.
+SnifLeaf runs without App Sandbox so it can launch the bundled `mitmdump` process directly in local and DMG builds.
+
+1. Open SnifLeaf, go to Proxy Control or click Capture in the title bar, and start the proxy. It listens on `127.0.0.1:8080` and verifies the port is accepting connections before reporting that capture is active.
 2. In System Settings, open Network, select your network, and open the proxy settings. Turn on Web Proxy (HTTP) and Secure Web Proxy (HTTPS). Set the server to `127.0.0.1` and the port to `8080`.
-3. To read HTTPS traffic, open http://mitm.it in your browser, download the certificate, and trust it in Keychain Access.
+3. To read HTTPS traffic, open http://mitm.it in your browser while the proxy is running, download the certificate, and trust it in Keychain Access.
 4. When you finish, stop the proxy in SnifLeaf and turn the system proxy off.
 
 SnifLeaf does not change your system proxy settings for you.
 
+### Data locations
+
+- Database: `~/Library/Application Support/SnifLeaf/snifleaf.sqlite3`
+- mitmproxy CA and config: `~/Library/Application Support/SnifLeaf/mitmproxy`
+- Optional custom category rules: `~/Library/Application Support/SnifLeaf/category-rules.json`
+
 ### Bundled mitmproxy
 
-The build copies `Vendors/mitmproxy.app` and `snifleaf_inspector.py` into the app, so you do not need to install mitmproxy yourself.
+The build copies `Vendors/mitmproxy.app` (12.1.1) and `Vendors/snifleaf_inspector.py` into the app bundle, so you do not need to install mitmproxy yourself.
 
 The bundled mitmproxy is built for Intel (x86_64) only. On an Apple Silicon Mac it runs through Rosetta 2. If Rosetta is not installed, run `softwareupdate --install-rosetta` first.
 
@@ -86,7 +105,7 @@ These environment variables only work in Debug builds. They are useful for tryin
 
 ## Contributing
 
-Contributions are welcome. You can open an issue, send a pull request, or improve the documentation.
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and [SECURITY.md](SECURITY.md) for security reports.
 
 ## License
 

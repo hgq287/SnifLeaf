@@ -16,6 +16,9 @@ struct LogDetailView: View {
     let log: SnifLeafDomain.LogEntry
     /// The chosen tab. Owned by the list, so it stays the same when another row is selected.
     @Binding var tab: InspectorTab
+    var onCopyAsCurl: (() -> Void)? = nil
+    var onExport: (() -> Void)? = nil
+    var onDelete: (() -> Void)? = nil
 
     @Environment(\.theme) private var theme
 
@@ -35,6 +38,38 @@ struct LogDetailView: View {
             InspectorHeader(log: log)
                 .padding(.horizontal, 16)
                 .padding(.top, 14)
+
+            if onCopyAsCurl != nil || onExport != nil || onDelete != nil {
+                HStack(spacing: 8) {
+                    if let onCopyAsCurl {
+                        Button(action: onCopyAsCurl) {
+                            Label("Copy as cURL", systemImage: "doc.on.doc")
+                                .font(.system(size: 11, weight: .medium))
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                    if let onExport {
+                        Button(action: onExport) {
+                            Label("Export", systemImage: "square.and.arrow.up")
+                                .font(.system(size: 11, weight: .medium))
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                    Spacer()
+                    if let onDelete {
+                        Button(role: .destructive, action: onDelete) {
+                            Label("Delete", systemImage: "trash")
+                                .font(.system(size: 11, weight: .medium))
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 10)
+            }
 
             InspectorSegmented(
                 items: [
@@ -68,7 +103,7 @@ struct LogDetailView: View {
             .id(log.id)
         }
         .background(theme.bgWindow)
-        .task(id: log.id) {
+        .task(id: "\(log.id ?? -1)-\(log.requestBodyContent?.count ?? -1)-\(log.responseBodyContent?.count ?? -1)") {
             bodies = nil
             let request = log.requestBodyContent
             let response = log.responseBodyContent

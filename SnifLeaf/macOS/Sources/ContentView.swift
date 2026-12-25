@@ -13,14 +13,15 @@ struct ContentView: View {
     @Environment(\.theme) private var theme
 
     @State private var selectedTab: SidebarTab = .liveLogs
-    // Kept for the life of the window, so the proxy console still has its lines after
-    // the user visits other screens.
     @StateObject private var proxyConsole = ProxyConsoleRecorder()
-    // The same saved value LogListView reads, so the button and the screen always agree.
     @AppStorage(InspectorStorageKey.hidden) private var isInspectorHidden = false
 
     var body: some View {
         VStack(spacing: 0) {
+            if let dbError = appState.databaseError {
+                databaseErrorBanner(dbError)
+            }
+
             NavigationView {
                 SidebarView(
                     selection: $selectedTab,
@@ -41,10 +42,8 @@ struct ContentView: View {
                 destinationView(for: selectedTab)
             }
 
-            // Spans the full window width, under both the sidebar and the content.
             StatusBarView(traffic: appState.trafficSummaryInteractor)
         }
-        // The title bar shows its own screen title and subtitle instead of the window title.
         .toolbar(removing: .title)
         .toolbar {
             ToolbarItem(placement: .navigation) {
@@ -68,7 +67,6 @@ struct ContentView: View {
                 AppearanceMenu()
             }
 
-            // Only Live Logs has an inspector, so the button shows only there.
             if selectedTab == .liveLogs {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
@@ -83,15 +81,33 @@ struct ContentView: View {
         }
         .toolbarBackground(theme.bgWindow, for: .windowToolbar)
         .onAppear {
-            // Listen before startup, so the first lines from mitmdump are not missed.
             proxyConsole.attach(to: appState.proxyManager)
-            // Initialize the app state and start necessary processes
             appState.startup()
         }
-        .onDisappear() {
-            // Clean up resources if needed
+        .onDisappear {
             appState.shutdown()
         }
+    }
+
+    private func databaseErrorBanner(_ message: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(theme.errorText)
+            Text(message)
+                .font(.system(size: 12))
+                .foregroundStyle(theme.text1)
+                .lineLimit(2)
+            Spacer()
+            Button("Details") {
+                selectedTab = .captureStatus
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(theme.errorText.opacity(0.12))
+        .overlay(alignment: .bottom) { Rectangle().fill(theme.errorText.opacity(0.35)).frame(height: 1) }
     }
 
     @ViewBuilder
@@ -100,6 +116,12 @@ struct ContentView: View {
         case .liveLogs:
             LogListView()
                 .environmentObject(appState.logListInteractor)
+        case .captureStatus:
+            CaptureStatusView(onOpenProxyControl: { selectedTab = .proxyControl })
+                .environmentObject(appState)
+                .environmentObject(appState.proxyManager)
+                .environmentObject(appState.logProcessor)
+                .environmentObject(appState.trafficSummaryInteractor)
         case .benchmarks:
             BenchmarkView()
                 .tabItem { Label("Benchmarks", systemImage: "chart.bar.fill") }
@@ -112,6 +134,7 @@ struct ContentView: View {
                 .environmentObject(proxyConsole)
         case .settings:
             SettingsView()
+                .environmentObject(appState)
         }
     }
 
@@ -122,7 +145,6 @@ struct ContentView: View {
     }
 }
 
-// MARK: - Preview Provider
 struct ContentView_Previews: PreviewProvider {
     static var previews: some View {
         ContentView()

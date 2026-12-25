@@ -2,4 +2,3 @@
 
 PRODUCT_BUNDLE_IDENTIFIER = com.datt.SnifLeaf
 SNIFLEAF_DATABASE_NAME = snifleaf.sqlite3
-SNIFLEAF_DATABASE_KEY = hgafea86Sw9a8y

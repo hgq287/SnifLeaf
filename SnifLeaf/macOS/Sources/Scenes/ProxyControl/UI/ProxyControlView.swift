@@ -68,7 +68,7 @@ struct ProxyControlView: View {
     private var statusCard: some View {
         ProxyStatusCard(
             isRunning: isRunning,
-            address: ProxyAddress.display,
+            address: mitmProcessManager.listenAddressDisplay,
             engine: "mitmproxy",
             toggle: toggleProxy
         )
@@ -118,7 +118,7 @@ struct ProxyControlView: View {
         ),
     ]
 
-    static let setupNote = "These steps are required to see HTTPS traffic. macOS security rules do not let SnifLeaf do them for you."
+    static let setupNote = "SnifLeaf stores its mitmproxy certificate in Application Support/SnifLeaf/mitmproxy and leaves your system proxy settings under your control."
 }
 
 // MARK: - Preview

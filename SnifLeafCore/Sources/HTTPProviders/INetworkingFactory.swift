@@ -9,5 +9,4 @@ import Foundation
 
 public protocol INetworkingFactory {
     func alamofireManager() -> IHTTPManager
-    func afnetworkingManager() -> IHTTPManager
 }

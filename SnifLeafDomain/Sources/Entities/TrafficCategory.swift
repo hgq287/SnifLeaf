@@ -2,39 +2,52 @@
 //  TrafficCategory.swift
 //  SnifLeafDomain
 //
-//  Domain entity – framework-agnostic.
+//  Domain entity with no framework or database coupling.
 //
 
 import Foundation
 
-public enum TrafficCategory: String, Codable, CaseIterable {
+public enum TrafficCategory: String, Codable, CaseIterable, Sendable {
     case unknown = "Unknown"
     case others = "Others"
-    case sortsEndpoints = "Sorts Endpoints"
-    case floAgileOrders = "Flo Agile Orders"
-    case googleServices = "Google Services"
-    case socialMedia = "Social Media"
-    case videoStreaming = "Video Streaming"
-    case gaming = "Gaming"
-    case apiCallJson = "API Call (JSON)"
-    case newsAndInformation = "News & Information"
-    case email = "Email"
-    case productivity = "Productivity"
-    case shopping = "Shopping"
-    case callChat = "Call/Chat"
-    case security = "Security/VPN"
+    case api = "API"
+    case auth = "Auth"
+    case graphql = "GraphQL"
     case analytics = "Analytics"
-    case socket = "Socket"
+    case media = "Media"
+    case staticAsset = "Static"
+    case webSocket = "WebSocket"
+    case videoStreaming = "Video Streaming"
+    case email = "Email"
+    case calendars = "Calendars"
+    case callChat = "Call/Chat"
+    case newsAndInformation = "News & Information"
+    case socialMedia = "Social Media"
+    case shopping = "Shopping"
+    case productivity = "Productivity"
+    case security = "Security/VPN"
     case fileTransfer = "File Transfer"
-    case p2p = "Peer-to-Peer"
+    case googleServices = "Google Services"
+    case gaming = "Gaming"
     case systemUpdates = "System Updates"
     case advertisement = "Advertisement"
     case iotDevice = "IoT Device"
-    case calendars = "Calendars"
-    case floWeb = "Flo Web"
-    case floApp = "Flo App"
+    case p2p = "Peer-to-Peer"
 
     public static func fromString(_ string: String) -> TrafficCategory {
-        TrafficCategory(rawValue: string) ?? .unknown
+        if let exact = TrafficCategory(rawValue: string) {
+            return exact
+        }
+        // Keep older saved category names readable without crashing.
+        switch string {
+        case "API Call (JSON)":
+            return .api
+        case "Socket":
+            return .webSocket
+        case "Flo Web", "Flo App", "Flo Agile Orders", "Sorts Endpoints":
+            return .others
+        default:
+            return .unknown
+        }
     }
 }

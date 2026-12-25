@@ -12,6 +12,9 @@ struct LogListBodyView: View {
     @ObservedObject var logListInteractor: LogListInteractor
     @Binding var selectedLog: SnifLeafDomain.LogEntry?
     var focus: FocusState<LogListFocus?>.Binding
+    var onCopyAsCurl: ((SnifLeafDomain.LogEntry) -> Void)? = nil
+    var onExport: ((SnifLeafDomain.LogEntry) -> Void)? = nil
+    var onRequestDelete: ((SnifLeafDomain.LogEntry) -> Void)? = nil
 
     // Remembers where the user is reading, so new logs at the top do not move the list.
     @State private var readingPosition = ReadingPosition()
@@ -80,6 +83,18 @@ struct LogListBodyView: View {
                                 // Lets VoiceOver and other assistive tools select the row too.
                                 .accessibilityAction(.default) {
                                     selectedLog = log
+                                }
+                                .contextMenu {
+                                    if let onCopyAsCurl {
+                                        Button("Copy as cURL") { onCopyAsCurl(log) }
+                                    }
+                                    if let onExport {
+                                        Button("Export...") { onExport(log) }
+                                    }
+                                    if let onRequestDelete {
+                                        Divider()
+                                        Button("Delete", role: .destructive) { onRequestDelete(log) }
+                                    }
                                 }
                                 .id(log.id)
                             }

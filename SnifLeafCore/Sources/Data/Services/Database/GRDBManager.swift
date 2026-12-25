@@ -10,37 +10,89 @@ import Combine
 import GRDB
 import SnifLeafDomain
 
+public enum DatabaseError: LocalizedError {
+    case notOpen(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .notOpen(let reason):
+            return reason
+        }
+    }
+}
+
 public class GRDBManager: ObservableObject {
     public static let shared = GRDBManager()
 
     public var dbPool: DatabasePool!
+    public private(set) var databaseURL: URL?
+    @Published public private(set) var startupError: String?
 
-    private init() {
-        print("GRDBManager: Initialized")
-    }
-    
+    /// Columns needed for list rows, excluding large request and response bodies.
+    static let listColumns: [Column] = [
+        LogEntry.Columns.id,
+        LogEntry.Columns.timestamp,
+        LogEntry.Columns.method,
+        LogEntry.Columns.url,
+        LogEntry.Columns.host,
+        LogEntry.Columns.path,
+        LogEntry.Columns.queryParams,
+        LogEntry.Columns.requestSize,
+        LogEntry.Columns.responseSize,
+        LogEntry.Columns.statusCode,
+        LogEntry.Columns.latency,
+        LogEntry.Columns.requestHeaders,
+        LogEntry.Columns.responseHeaders,
+        LogEntry.Columns.trafficCategory,
+    ]
+
+    private init() {}
+
     public func openDatabase(databaseURL: URL) {
+        self.databaseURL = databaseURL
         do {
+            let folder = databaseURL.deletingLastPathComponent()
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             dbPool = try DatabasePool(path: databaseURL.path)
-            print("GRDBManager: Database opened and migrated at \(databaseURL.path)")
+            startupError = nil
         } catch {
-            print("GRDBManager: Error opening or migrating database: \(error)")
+            let message = "Could not open database at \(databaseURL.path): \(error.localizedDescription)"
+            startupError = message
+            print("GRDBManager: \(message)")
         }
     }
-    
-    public func migrateDatabase() {
+
+    @discardableResult
+    public func migrateDatabase() -> Error? {
+        guard let dbPool else {
+            let message = startupError ?? "Database is not open."
+            startupError = message
+            return DatabaseError.notOpen(message)
+        }
         do {
             try migrator.migrate(dbPool)
-            print("GRDBManager: Database migrated successfully.")
+            startupError = nil
+            return nil
         } catch {
-            print("GRDBManager: Error migrating database: \(error)")
+            let message = "Database migration failed: \(error.localizedDescription)"
+            startupError = message
+            print("GRDBManager: \(message)")
+            return error
         }
+    }
+
+    private func requirePool() throws -> DatabasePool {
+        guard let dbPool else {
+            throw DatabaseError.notOpen(startupError ?? "Database is not open.")
+        }
+        return dbPool
     }
 
     // MARK: - Database Migrations
+
     private var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
-        
+
         // Only Debug builds may recreate the database when the schema changes.
         // In Release, a schema mismatch must fail instead of wiping the user's logs.
         #if DEBUG
@@ -50,7 +102,7 @@ public class GRDBManager: ObservableObject {
         migrator.registerMigration("createLogEntriesTable") { db in
             try db.create(table: LogEntry.databaseTableName, ifNotExists: true) { t in
                 t.autoIncrementedPrimaryKey(LogEntry.Columns.id.name)
-                
+
                 t.column(LogEntry.Columns.timestamp.name, .datetime).notNull()
                 t.column(LogEntry.Columns.method.name, .text).notNull()
                 t.column(LogEntry.Columns.url.name, .text).notNull()
@@ -68,12 +120,12 @@ public class GRDBManager: ObservableObject {
                 t.column(LogEntry.Columns.trafficCategory.name, .text).notNull().collate(.nocase)
             }
         }
-        
+
         migrator.registerMigration("addIndexesToLogEntries") { db in
             try db.execute(sql: """
-                   CREATE UNIQUE INDEX IF NOT EXISTS idx_logEntries_timestamp_id ON log_entries (timestamp DESC, id DESC);
-               """)
-            
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_logEntries_timestamp_id ON log_entries (timestamp DESC, id DESC);
+            """)
+
             try db.execute(sql: """
                 CREATE INDEX IF NOT EXISTS idx_log_entries_url ON log_entries (url);
                 CREATE INDEX IF NOT EXISTS idx_log_entries_host ON log_entries (host);
@@ -86,13 +138,23 @@ public class GRDBManager: ObservableObject {
                 CREATE INDEX IF NOT EXISTS idx_log_entries_responseSize ON log_entries (responseSize);
             """)
         }
-        
+
+        migrator.registerMigration("addNocaseSortIndexes") { db in
+            try db.execute(sql: """
+                CREATE INDEX IF NOT EXISTS idx_log_entries_host_nocase_id ON log_entries (host COLLATE NOCASE, id);
+                CREATE INDEX IF NOT EXISTS idx_log_entries_path_nocase_id ON log_entries (path COLLATE NOCASE, id);
+                CREATE INDEX IF NOT EXISTS idx_log_entries_method_nocase_id ON log_entries (method COLLATE NOCASE, id);
+                CREATE INDEX IF NOT EXISTS idx_log_entries_status_timestamp_id ON log_entries (statusCode, timestamp DESC, id DESC);
+            """)
+        }
+
         return migrator
     }
 
     // MARK: - Database Operations
-    
+
     public func insertLogEntry(log: LogEntry) {
+        guard let dbPool else { return }
         var savedLog = log
         do {
             try dbPool.write { db in
@@ -112,8 +174,9 @@ public class GRDBManager: ObservableObject {
     }
 
     public func insertLogEntryAsync(_ log: LogEntry) async throws -> LogEntry {
+        let pool = try requirePool()
         var savedLog = log
-        try await dbPool.write { db in
+        try await pool.write { db in
             try savedLog.save(db)
         }
         await MainActor.run {
@@ -126,11 +189,39 @@ public class GRDBManager: ObservableObject {
         return savedLog
     }
 
+    /// Writes a batch of log entries inside a single SQLite transaction.
+    public func insertLogEntriesBatch(_ logs: [LogEntry]) async throws -> [LogEntry] {
+        guard !logs.isEmpty else { return [] }
+        let pool = try requirePool()
+        let savedLogs: [LogEntry] = try await pool.write { db in
+            var result: [LogEntry] = []
+            result.reserveCapacity(logs.count)
+            for log in logs {
+                var copy = log
+                try copy.save(db)
+                result.append(copy)
+            }
+            return result
+        }
+        await MainActor.run {
+            for saved in savedLogs {
+                NotificationCenter.default.post(
+                    name: .GRDBSavedNewLog,
+                    object: nil,
+                    userInfo: [NotificationKeys.newLogEntry: saved]
+                )
+            }
+        }
+        return savedLogs
+    }
+
     public func fetchLogEntries(limit: Int = 100, offset: Int = 0) async -> [LogEntry] {
+        guard let dbPool else { return [] }
         do {
             return try await dbPool.read { db in
                 try LogEntry
-                    .order(LogEntry.Columns.timestamp.desc) // Vẫn dùng Columns cho order/filter
+                    .select(Self.listColumns)
+                    .order(LogEntry.Columns.timestamp.desc, LogEntry.Columns.id.desc)
                     .limit(limit, offset: offset)
                     .fetchAll(db)
             }
@@ -139,22 +230,38 @@ public class GRDBManager: ObservableObject {
             return []
         }
     }
-    
+
     public func fetchAllLogs() async throws -> [LogEntry] {
-        return try await dbPool.read { db in
-            try LogEntry.order(LogEntry.Columns.timestamp.desc).fetchAll(db)
+        let pool = try requirePool()
+        return try await pool.read { db in
+            try LogEntry.order(LogEntry.Columns.timestamp.desc, LogEntry.Columns.id.desc).fetchAll(db)
         }
     }
-    
+
     public func fetchLog(by id: Int64) async throws -> LogEntry? {
-        return try await dbPool.read { db in
+        let pool = try requirePool()
+        return try await pool.read { db in
             try LogEntry.filter(LogEntry.Columns.id == id).fetchOne(db)
         }
     }
 
+    public func fetchLogs(ids: [Int64]) async throws -> [LogEntry] {
+        guard !ids.isEmpty else { return [] }
+        let pool = try requirePool()
+        let rows = try await pool.read { db in
+            try LogEntry.filter(ids.contains(LogEntry.Columns.id)).fetchAll(db)
+        }
+        let byID = Dictionary(uniqueKeysWithValues: rows.compactMap { row in row.id.map { ($0, row) } })
+        return ids.compactMap { byID[$0] }
+    }
+
     public func filterLogs(searchText: String) async throws -> [LogEntry] {
-        return try await dbPool.read { db in
-            var query = LogEntry.order(LogEntry.Columns.timestamp.desc).asRequest(of: LogEntry.self)
+        let pool = try requirePool()
+        return try await pool.read { db in
+            var query = LogEntry
+                .select(Self.listColumns)
+                .order(LogEntry.Columns.timestamp.desc, LogEntry.Columns.id.desc)
+                .asRequest(of: LogEntry.self)
 
             if !searchText.isEmpty {
                 let pattern = "%" + searchText.lowercased() + "%"
@@ -162,16 +269,13 @@ public class GRDBManager: ObservableObject {
                     LogEntry.Columns.url.like(pattern) ||
                     LogEntry.Columns.host.like(pattern) ||
                     LogEntry.Columns.method.like(pattern) ||
-                    LogEntry.Columns.statusCode.like(pattern) // Coi statusCode là text để tìm kiếm
+                    LogEntry.Columns.statusCode.like(pattern)
                 )
             }
             return try query.fetchAll(db)
         }
     }
-    
-    /// Adds the list filters to a query. The search text is a substring match on
-    /// url, host, method and status code. The host is an exact match. The method and
-    /// status chips come from LogFilterSQL. All of them apply together.
+
     private func applyLogFilters(
         to query: QueryInterfaceRequest<LogEntry>,
         searchText: String,
@@ -197,28 +301,45 @@ public class GRDBManager: ObservableObject {
         return query
     }
 
+    /// Loads one page of list rows (excluding large body blobs).
+    /// When sorting by time and a cursor is provided, uses keyset pagination instead of OFFSET.
     public func fetchLogs(
         limit: Int,
         offset: Int,
         searchText: String,
         host: String? = nil,
         filter: LogQueryFilter = .none,
-        sort: LogSortOrder = .newestFirst
+        sort: LogSortOrder = .newestFirst,
+        cursor: LogPageCursor? = nil
     ) async throws -> [LogEntry] {
-        return try await dbPool.read { db in
-            let query = self.applyLogFilters(
-                to: LogEntry.all().order(self.orderings(for: sort)),
+        let pool = try requirePool()
+        return try await pool.read { db in
+            var query = self.applyLogFilters(
+                to: LogEntry.select(Self.listColumns).order(self.orderings(for: sort)),
                 searchText: searchText,
                 host: host,
                 filter: filter
             )
+
+            if sort.key == .time, let cursor {
+                if sort.ascending {
+                    query = query.filter(
+                        LogEntry.Columns.timestamp > cursor.timestamp ||
+                        (LogEntry.Columns.timestamp == cursor.timestamp && LogEntry.Columns.id > cursor.id)
+                    )
+                } else {
+                    query = query.filter(
+                        LogEntry.Columns.timestamp < cursor.timestamp ||
+                        (LogEntry.Columns.timestamp == cursor.timestamp && LogEntry.Columns.id < cursor.id)
+                    )
+                }
+                return try query.limit(limit).fetchAll(db)
+            }
+
             return try query.limit(limit, offset: offset).fetchAll(db)
         }
     }
 
-    /// ORDER BY terms for a sort. Each sort key maps to a fixed column, so the SQL never
-    /// contains text from the UI. Text columns compare without case. The id comes last,
-    /// in the same direction, so rows with equal values keep a fixed order between pages.
     private func orderings(for sort: LogSortOrder) -> [SQLOrdering] {
         let expression: SQLExpression
         switch sort.key {
@@ -238,17 +359,18 @@ public class GRDBManager: ObservableObject {
     }
 
     public func fetchLogsCount(searchText: String, host: String? = nil, filter: LogQueryFilter = .none) async throws -> Int {
-        return try await dbPool.read { db in
+        let pool = try requirePool()
+        return try await pool.read { db in
             let query = self.applyLogFilters(to: LogEntry.all(), searchText: searchText, host: host, filter: filter)
             return try query.fetchCount(db)
         }
     }
 
-    /// Totals over all stored logs, done in one SQL query so no rows or bodies are loaded.
     public func fetchLogSummary() async throws -> (
         total: Int, success: Int, redirect: Int, clientError: Int, serverError: Int, averageLatency: Double
     ) {
-        return try await dbPool.read { db in
+        let pool = try requirePool()
+        return try await pool.read { db in
             let sql = """
                 SELECT
                     COUNT(*) AS total,
@@ -269,9 +391,9 @@ public class GRDBManager: ObservableObject {
         }
     }
 
-    /// The hosts with the most logs, most first. Ties are sorted by host name.
     public func fetchTopHosts(limit: Int) async throws -> [(host: String, count: Int)] {
-        return try await dbPool.read { db in
+        let pool = try requirePool()
+        return try await pool.read { db in
             let sql = """
                 SELECT host, COUNT(*) AS count
                 FROM \(LogEntry.databaseTableName)
@@ -285,23 +407,98 @@ public class GRDBManager: ObservableObject {
             }
         }
     }
-    
-    public func deleteOldLogs(before date: Date) async throws {
-        _ = try await dbPool.write { db in
-            try LogEntry.filter(LogEntry.Columns.timestamp < date).deleteAll(db)
+
+    /// Deletes rows by ID in one transaction and returns the removed full entries for undo.
+    public func deleteLogEntries(ids: [Int64]) async throws -> [LogEntry] {
+        guard !ids.isEmpty else { return [] }
+        let pool = try requirePool()
+        let removed: [LogEntry] = try await pool.write { db in
+            let rows = try LogEntry.filter(ids.contains(LogEntry.Columns.id)).fetchAll(db)
+            _ = try LogEntry.filter(ids.contains(LogEntry.Columns.id)).deleteAll(db)
+            return rows
         }
-        print("GRDBManager: Deleted logs older than \(date).")
+        await MainActor.run {
+            NotificationCenter.default.post(name: .GRDBDidUpdate, object: nil)
+        }
+        return removed
     }
 
+    /// Re-inserts previously deleted rows in one transaction.
+    public func restoreLogEntries(_ logs: [LogEntry]) async throws {
+        guard !logs.isEmpty else { return }
+        let pool = try requirePool()
+        try await pool.write { db in
+            for log in logs {
+                var copy = log
+                try copy.save(db)
+            }
+        }
+        await MainActor.run {
+            NotificationCenter.default.post(name: .GRDBDidUpdate, object: nil)
+        }
+    }
+
+    public func deleteOldLogs(before date: Date) async throws -> Int {
+        let pool = try requirePool()
+        let deleted = try await pool.write { db in
+            try LogEntry.filter(LogEntry.Columns.timestamp < date).deleteAll(db)
+        }
+        if deleted > 0 {
+            await MainActor.run {
+                NotificationCenter.default.post(name: .GRDBDidUpdate, object: nil)
+            }
+        }
+        return deleted
+    }
+
+    /// Deletes logs older than maxAgeDays and trims oldest rows beyond maxRowCount.
+    public func applyRetention(maxAgeDays: Int, maxRowCount: Int, now: Date = Date()) async throws -> Int {
+        let pool = try requirePool()
+        let totalDeleted: Int = try await pool.write { db in
+            var removed = 0
+            if maxAgeDays > 0 {
+                let cutoff = now.addingTimeInterval(TimeInterval(-maxAgeDays) * 86_400)
+                removed += try LogEntry.filter(LogEntry.Columns.timestamp < cutoff).deleteAll(db)
+            }
+            if maxRowCount > 0 {
+                let count = try LogEntry.fetchCount(db)
+                let excess = count - maxRowCount
+                if excess > 0 {
+                    try db.execute(
+                        sql: """
+                        DELETE FROM \(LogEntry.databaseTableName)
+                        WHERE id IN (
+                            SELECT id FROM \(LogEntry.databaseTableName)
+                            ORDER BY timestamp ASC, id ASC
+                            LIMIT ?
+                        )
+                        """,
+                        arguments: [excess]
+                    )
+                    removed += excess
+                }
+            }
+            return removed
+        }
+        if totalDeleted > 0 {
+            await MainActor.run {
+                NotificationCenter.default.post(name: .GRDBDidUpdate, object: nil)
+            }
+        }
+        return totalDeleted
+    }
 
     public func deleteAllLogEntries() async {
-       do {
-           _ = try await dbPool.write { db in
-               try LogEntry.deleteAll(db)
-           }
-           NotificationCenter.default.post(name: .GRDBDidUpdate, object: nil)
-       } catch {
-           print("Error deleting all log entries: \(error)")
-       }
+        guard let dbPool else { return }
+        do {
+            _ = try await dbPool.write { db in
+                try LogEntry.deleteAll(db)
+            }
+            await MainActor.run {
+                NotificationCenter.default.post(name: .GRDBDidUpdate, object: nil)
+            }
+        } catch {
+            print("Error deleting all log entries: \(error)")
+        }
     }
 }

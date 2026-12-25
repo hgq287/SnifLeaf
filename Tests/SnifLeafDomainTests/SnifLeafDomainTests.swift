@@ -12,6 +12,10 @@ final class SnifLeafDomainTests: XCTestCase {
         XCTAssertEqual(TrafficCategory.fromString("Unknown"), .unknown)
         XCTAssertEqual(TrafficCategory.fromString("Others"), .others)
         XCTAssertEqual(TrafficCategory.fromString("Video Streaming"), .videoStreaming)
+        XCTAssertEqual(TrafficCategory.fromString("API"), .api)
+        XCTAssertEqual(TrafficCategory.fromString("API Call (JSON)"), .api)
+        XCTAssertEqual(TrafficCategory.fromString("Socket"), .webSocket)
+        XCTAssertEqual(TrafficCategory.fromString("Flo Web"), .others)
         XCTAssertEqual(TrafficCategory.fromString("invalid"), .unknown)
     }
 

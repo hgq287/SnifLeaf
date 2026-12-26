@@ -12,6 +12,7 @@ import SnifLeafDomain
 /// The screens shown in the sidebar.
 enum SidebarTab: String, CaseIterable, Identifiable {
     case liveLogs = "Live Logs"
+    case appCapture = "App Capture"
     case captureStatus = "Capture Status"
     case benchmarks = "Benchmarks"
     case anomalies = "AI Anomaly Detection"
@@ -25,6 +26,7 @@ enum SidebarTab: String, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .liveLogs: return "waveform.path.ecg"
+        case .appCapture: return "app.badge.checkmark"
         case .captureStatus: return "eye"
         case .benchmarks: return "chart.bar"
         case .anomalies: return "exclamationmark.triangle"
@@ -37,7 +39,7 @@ enum SidebarTab: String, CaseIterable, Identifiable {
     /// it sits at the bottom of the sidebar.
     var section: SidebarSection? {
         switch self {
-        case .liveLogs, .captureStatus: return .capture
+        case .liveLogs, .appCapture, .captureStatus: return .capture
         case .benchmarks, .anomalies: return .analyze
         case .proxyControl: return .proxy
         case .settings: return nil
@@ -78,6 +80,10 @@ struct SidebarView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(theme.text3)
                 }
+            }
+
+            if !traffic.topProcesses.isEmpty {
+                appsSection
             }
 
             if !traffic.topHosts.isEmpty {
@@ -133,6 +139,65 @@ struct SidebarView: View {
         default:
             EmptyView()
         }
+    }
+
+    // MARK: Apps
+
+    private var appsSection: some View {
+        Section {
+            ForEach(traffic.topProcesses) { item in
+                appRow(item)
+            }
+        } header: {
+            HStack {
+                Text("Apps")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(theme.text3)
+                Spacer()
+                if logList.chipFilter.normalizedProcessName != nil {
+                    Button("Show All") {
+                        logList.setProcessFilter(nil)
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.accentText)
+                }
+            }
+        }
+    }
+
+    private func appRow(_ item: ProcessLogCount) -> some View {
+        let isActive = logList.chipFilter.normalizedProcessName?.caseInsensitiveCompare(item.processName) == .orderedSame
+
+        return Button {
+            selection = .liveLogs
+            logList.setProcessFilter(isActive ? nil : item.processName)
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "app.badge")
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.text3)
+                Text(item.processName)
+                    .font(.system(size: 12))
+                    .foregroundStyle(theme.text1)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: 4)
+                Text(item.count.formatted())
+                    .font(.system(size: 11).monospacedDigit())
+                    .foregroundStyle(theme.text3)
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(isActive ? theme.bgSelected : Color.clear)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Show only \(item.processName)")
+        .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 
     // MARK: - Hosts

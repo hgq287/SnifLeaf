@@ -147,4 +147,60 @@ final class LogFilterSQLTests: XCTestCase {
         XCTAssertEqual(seen, want)
         XCTAssertEqual(Set(seen).count, seen.count)
     }
+
+    func testProcessNameClauseAndTopProcessesQuery() async throws {
+        let clause = LogFilterSQL.clause(for: LogQueryFilter(processName: "Cursor"))
+        XCTAssertEqual(clause?.sql, "\"processName\" = ? COLLATE NOCASE")
+        XCTAssertEqual(clause?.arguments, ["Cursor".databaseValue])
+
+        let base = Date(timeIntervalSince1970: 1_700_000_000)
+        let samples: [(String, Int, String?, Int?)] = [
+            ("https://api.example.com/1", 200, "Cursor", 101),
+            ("https://api.example.com/2", 200, "cursor", 102),
+            ("https://api.example.com/3", 201, "Claude Code", 202),
+            ("https://api.example.com/4", 200, nil, nil),
+        ]
+        for (idx, item) in samples.enumerated() {
+            let entry = LogEntry(
+                timestamp: base.addingTimeInterval(TimeInterval(idx)),
+                method: "GET",
+                url: item.0,
+                host: "api.example.com",
+                path: "/\(idx + 1)",
+                queryParams: nil,
+                requestSize: 0,
+                responseSize: 10,
+                statusCode: item.1,
+                latency: 0.05,
+                requestHeaders: "{}",
+                responseHeaders: "{}",
+                requestBodyContent: nil,
+                responseBodyContent: nil,
+                trafficCategory: .api,
+                processName: item.2,
+                processId: item.3
+            )
+            _ = try await manager.insertLogEntryAsync(entry)
+        }
+
+        let cursorRows = try await manager.fetchLogs(
+            limit: 50,
+            offset: 0,
+            searchText: "",
+            filter: LogQueryFilter(processName: "Cursor")
+        )
+        XCTAssertEqual(cursorRows.count, 2)
+        XCTAssertEqual(Set(cursorRows.compactMap(\.processId)), Set([101, 102]))
+
+        let searchRows = try await manager.fetchLogs(limit: 50, offset: 0, searchText: "Claude")
+        XCTAssertEqual(searchRows.count, 1)
+        XCTAssertEqual(searchRows.first?.processName, "Claude Code")
+
+        let topProcesses = try await manager.fetchTopProcesses(limit: 5)
+        XCTAssertEqual(topProcesses.count, 2)
+        XCTAssertEqual(topProcesses[0].processName.lowercased(), "cursor")
+        XCTAssertEqual(topProcesses[0].count, 2)
+        XCTAssertEqual(topProcesses[1].processName, "Claude Code")
+        XCTAssertEqual(topProcesses[1].count, 1)
+    }
 }

@@ -53,6 +53,12 @@ struct LogFilterChipsView: View {
                 }
             }
 
+            if let appName = filter.normalizedProcessName {
+                AppFilterChip(appName: appName) {
+                    logListInteractor.setProcessFilter(nil)
+                }
+            }
+
             if let host = logListInteractor.hostFilter {
                 HostFilterChip(host: host) {
                     logListInteractor.setHostFilter(nil)
@@ -157,5 +163,35 @@ private struct HostFilterChip: View {
         .help("Remove host filter")
         .accessibilityLabel("Host filter \(host)")
         .accessibilityHint("Removes the host filter")
+    }
+}
+
+/// Removable pill for the active source app filter.
+private struct AppFilterChip: View {
+    let appName: String
+    let onClear: () -> Void
+
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Button(action: onClear) {
+            HStack(spacing: 5) {
+                Image(systemName: "app.badge")
+                    .font(.system(size: 10))
+                Text(appName)
+                    .font(.system(size: 11, weight: .medium))
+                    .lineLimit(1)
+                Image(systemName: "xmark")
+                    .font(.system(size: 9, weight: .semibold))
+            }
+            .foregroundStyle(theme.accentText)
+            .padding(.horizontal, 8)
+            .frame(height: 22)
+            .background(theme.bgRaised2, in: Capsule())
+            .overlay(Capsule().strokeBorder(theme.accent.opacity(0.4), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .help("Clear source app filter")
+        .accessibilityLabel("Source app filter \(appName), click to clear")
     }
 }

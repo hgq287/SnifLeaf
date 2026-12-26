@@ -19,6 +19,7 @@ public final class TrafficSummaryInteractor: ObservableObject {
 
     @Published public private(set) var summary: LogSummary = .empty
     @Published public private(set) var topHosts: [HostLogCount] = []
+    @Published public private(set) var topProcesses: [ProcessLogCount] = []
 
     private let repository: LogEntryRepository
     private var cancellables = Set<AnyCancellable>()
@@ -48,10 +49,12 @@ public final class TrafficSummaryInteractor: ObservableObject {
             do {
                 async let summary = repository.fetchLogSummary()
                 async let hosts = repository.fetchTopHosts(limit: Self.hostLimit)
-                let (newSummary, newHosts) = try await (summary, hosts)
+                async let processes = repository.fetchTopProcesses(limit: Self.hostLimit)
+                let (newSummary, newHosts, newProcesses) = try await (summary, hosts, processes)
                 guard !Task.isCancelled, let self else { return }
                 self.summary = newSummary
                 self.topHosts = newHosts
+                self.topProcesses = newProcesses
             } catch {
                 print("TrafficSummaryInteractor: Failed to load totals: \(error.localizedDescription)")
             }

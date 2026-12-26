@@ -129,4 +129,32 @@ final class SnifLeafApplicationTests: XCTestCase {
         XCTAssertTrue(writer.written[0].requestHeaders?.contains("[redacted]") == true)
         XCTAssertFalse(writer.written[0].requestHeaders?.contains("topsecret") == true)
     }
+
+    func testHeaderRedactionPreservesProcessAttribution() {
+        let policy = HeaderRedactionPolicy(isEnabled: { true })
+        let entry = LogEntry(
+            timestamp: Date(),
+            method: "POST",
+            url: "https://api.openai.com/v1/responses",
+            host: "api.openai.com",
+            path: "/v1/responses",
+            queryParams: nil,
+            requestSize: 12,
+            responseSize: 34,
+            statusCode: 200,
+            latency: 0.1,
+            requestHeaders: "{\"Authorization\":\"Bearer secret\"}",
+            responseHeaders: "{}",
+            requestBodyContent: nil,
+            responseBodyContent: nil,
+            trafficCategory: .unknown,
+            processName: "Codex CLI",
+            processId: 9001
+        )
+
+        let redacted = policy.apply(to: entry)
+        XCTAssertEqual(redacted.processName, "Codex CLI")
+        XCTAssertEqual(redacted.processId, 9001)
+        XCTAssertTrue(redacted.requestHeaders?.contains("[redacted]") == true)
+    }
 }

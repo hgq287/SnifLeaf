@@ -18,6 +18,7 @@ struct CaptureStatusView: View {
     @EnvironmentObject var logProcessor: LogProcessor
     @EnvironmentObject var traffic: TrafficSummaryInteractor
     let onOpenProxyControl: () -> Void
+    var onOpenAppCapture: () -> Void = {}
 
     @Environment(\.theme) private var theme
 
@@ -107,6 +108,11 @@ struct CaptureStatusView: View {
                 )
 
                 HStack(spacing: 8) {
+                    Button("Open App Capture") {
+                        onOpenAppCapture()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
                     Button("Open Proxy Control") {
                         onOpenProxyControl()
                     }
@@ -237,6 +243,16 @@ struct CaptureStatusView: View {
         case .running: return "Running and accepting connections"
         case .stopping: return "Stopping"
         case .failed(let reason): return "Failed: \(reason)"
+        }
+    }
+
+    private var activeModeSummary: String {
+        switch proxyManager.captureMode {
+        case .regular:
+            return "Regular Proxy (--mode regular)"
+        case .localApps:
+            let arg = LocalCaptureSpecBuilder.modeArgument(forSpec: proxyManager.localInterceptSpec)
+            return "Per-App Local Capture (--mode \(arg))"
         }
     }
 

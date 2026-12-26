@@ -375,6 +375,7 @@ struct LogTableRowView: View {
                 return time.clock + time.milliseconds
             case .method: return log.method.uppercased()
             case .status: return String(log.statusCode)
+            case .app: return log.processName ?? "Unknown"
             case .host: return log.host ?? ""
             case .path:
                 let parts = LogTableFormat.pathAndQuery(for: log)
@@ -415,6 +416,24 @@ struct LogTableRowView: View {
                     .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
             }
             .foregroundStyle(theme.statusColor(log.statusCode))
+
+        case .app:
+            if let name = log.processName, !name.isEmpty {
+                let tooltip = log.processId.map { "\(name) (PID \($0))" } ?? name
+                Text(LogTableFormat.highlighted(
+                    name,
+                    term: highlightTerm,
+                    color: theme.text2,
+                    highlight: theme.searchHighlight
+                ))
+                    .font(.system(size: 11.5, weight: .medium))
+                    .truncationMode(.tail)
+                    .help(tooltip)
+            } else {
+                Text("Unknown")
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.text3.opacity(0.6))
+            }
 
         case .host:
             Text(LogTableFormat.highlighted(

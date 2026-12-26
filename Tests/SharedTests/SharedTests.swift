@@ -106,4 +106,123 @@ final class SharedTests: XCTestCase {
         await manager.handleStderrLine("bind failed", generation: gen)
         XCTAssertEqual(manager.recentStderrLines, ["bind failed"])
     }
+
+    func testMitmStdoutLineParsesProcessAttribution() {
+        let json = """
+        {"id":null,"timestamp":1798090875,"method":"POST","url":"https://api.anthropic.com/v1/messages","host":"api.anthropic.com","path":"/v1/messages","queryParams":null,"requestSize":24,"responseSize":128,"statusCode":200,"latency":0.35,"requestHeaders":"{}","responseHeaders":"{}","requestBodyContent":null,"responseBodyContent":null,"trafficCategory":"Unknown","processName":"Claude Code","processId":7788}
+        """
+        if case .entry(let entry) = MitmStdoutLine.parse(json) {
+            XCTAssertEqual(entry.processName, "Claude Code")
+            XCTAssertEqual(entry.processId, 7788)
+        } else {
+            XCTFail("Expected parsed LogEntry with process attribution")
+        }
+    }
+
+    func testCLISessionLauncherClaudeCodePreset() {
+        let certURL = URL(fileURLWithPath: "/Users/test/Library/Application Support/SnifLeaf/mitmproxy/mitmproxy-ca-cert.pem")
+        let config = CLISessionConfiguration(
+            preset: .claudeCode,
+            listenHost: "127.0.0.1",
+            listenPort: 8080,
+            caCertificateURL: certURL
+        )
+        let env = Dictionary(uniqueKeysWithValues: CLISessionLauncher.environmentVariables(for: config))
+        XCTAssertEqual(env["HTTPS_PROXY"], "http://snifleaf:Claude%20Code@127.0.0.1:8080")
+        XCTAssertEqual(env["HTTP_PROXY"], "http://snifleaf:Claude%20Code@127.0.0.1:8080")
+        XCTAssertEqual(env["NODE_EXTRA_CA_CERTS"], certURL.path)
+        XCTAssertNil(env["CODEX_CA_CERTIFICATE"])
+
+        let command = CLISessionLauncher.shellCommand(for: config)
+        XCTAssertTrue(command.contains("HTTPS_PROXY='http://snifleaf:Claude%20Code@127.0.0.1:8080'"))
+        XCTAssertTrue(command.contains("NODE_EXTRA_CA_CERTS='/Users/test/Library/Application Support/SnifLeaf/mitmproxy/mitmproxy-ca-cert.pem'"))
+        XCTAssertTrue(command.hasSuffix(" claude"))
+    }
+
+    func testCLISessionLauncherCodexCLIPreset() {
+        let certURL = URL(fileURLWithPath: "/tmp/snifleaf-ca/mitmproxy-ca-cert.pem")
+        let config = CLISessionConfiguration(
+            preset: .codexCLI,
+            listenHost: "127.0.0.1",
+            listenPort: 18080,
+            caCertificateURL: certURL
+        )
+        let env = Dictionary(uniqueKeysWithValues: CLISessionLauncher.environmentVariables(for: config))
+        XCTAssertEqual(env["HTTPS_PROXY"], "http://snifleaf:Codex%20CLI@127.0.0.1:18080")
+        XCTAssertEqual(env["CODEX_CA_CERTIFICATE"], certURL.path)
+        XCTAssertNil(env["NODE_EXTRA_CA_CERTS"])
+
+        let command = CLISessionLauncher.shellCommand(for: config)
+        XCTAssertTrue(command.hasSuffix(" codex"))
+    }
+
+    func testCLISessionLauncherCustomCommandAndShellEscaping() {
+        let certURL = URL(fileURLWithPath: "/tmp/ca/mitmproxy-ca-cert.pem")
+        let config = CLISessionConfiguration(
+            preset: .custom,
+            listenHost: "127.0.0.1",
+            listenPort: 8080,
+            caCertificateURL: certURL,
+            workingDirectory: "/Users/hg's mac/My App",
+            customCommand: "curl https://example.com",
+            sourceAppLabel: "My Tool",
+            includeAttributionCredentials: false
+        )
+        let env = Dictionary(uniqueKeysWithValues: CLISessionLauncher.environmentVariables(for: config))
+        XCTAssertEqual(env["HTTPS_PROXY"], "http://127.0.0.1:8080")
+        XCTAssertEqual(env["SSL_CERT_FILE"], certURL.path)
+        XCTAssertEqual(env["REQUESTS_CA_BUNDLE"], certURL.path)
+        XCTAssertEqual(env["NODE_EXTRA_CA_CERTS"], certURL.path)
+        XCTAssertEqual(env["CODEX_CA_CERTIFICATE"], certURL.path)
+
+        let command = CLISessionLauncher.shellCommand(for: config)
+        XCTAssertTrue(command.hasPrefix("cd '/Users/hg'\\''s mac/My App' && "))
+        XCTAssertTrue(command.hasSuffix(" curl https://example.com"))
+    }
+
+    func testLocalCaptureSpecBuilderExpandsCursorWithAndWithoutChildren() {
+        let withoutChildren = LocalCaptureSpecBuilder.expandedExecutables(
+            enabledPresetIDs: ["cursor"],
+            includeChildrenForPresetIDs: [],
+            customTargets: []
+        )
+        XCTAssertEqual(withoutChildren, ["Cursor"])
+
+        let withChildren = LocalCaptureSpecBuilder.expandedExecutables(
+            enabledPresetIDs: ["cursor"],
+            includeChildrenForPresetIDs: ["cursor"],
+            customTargets: ["curl", "Cursor", "  "]
+        )
+        XCTAssertTrue(withChildren.contains("Cursor"))
+        XCTAssertTrue(withChildren.contains("Cursor Helper"))
+        XCTAssertTrue(withChildren.contains("node"))
+        XCTAssertTrue(withChildren.contains("curl"))
+        XCTAssertEqual(withChildren.filter { $0.lowercased() == "cursor" }.count, 1)
+
+        let modeArg = LocalCaptureSpecBuilder.modeArgument(forSpec: LocalCaptureSpecBuilder.normalizedSpec(from: withoutChildren))
+        XCTAssertEqual(modeArg, "local:Cursor")
+        XCTAssertEqual(LocalCaptureSpecBuilder.modeArgument(forSpec: "  "), "local")
+    }
+
+    @MainActor
+    func testMitmProcessManagerBuildsRegularAndLocalArguments() {
+        let processor = LogProcessor(categorizeAndStore: StubStoreUseCase())
+        let confdir = URL(fileURLWithPath: "/tmp/snifleaf-conf", isDirectory: true)
+        let manager = MitmProcessManager(
+            logProcessor: processor,
+            listenHost: "127.0.0.1",
+            listenPort: 18088,
+            confdirURL: confdir
+        )
+
+        let regularArgs = manager.buildArguments(scriptPath: "/tmp/inspector.py", mode: .regular, localSpec: "")
+        XCTAssertTrue(regularArgs.contains("regular"))
+        XCTAssertFalse(regularArgs.contains(where: { $0.hasPrefix("local:") }))
+        XCTAssertTrue(regularArgs.contains("18088"))
+
+        let localArgs = manager.buildArguments(scriptPath: "/tmp/inspector.py", mode: .localApps, localSpec: "Cursor,node")
+        XCTAssertTrue(localArgs.contains("regular"))
+        XCTAssertTrue(localArgs.contains("local:Cursor,node"))
+        XCTAssertTrue(localArgs.contains("confdir=/tmp/snifleaf-conf"))
+    }
 }

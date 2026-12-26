@@ -68,4 +68,38 @@ final class LogQueryFilterTests: XCTestCase {
         XCTAssertEqual(LogMethodFilter.delete.title, "DELETE")
         XCTAssertEqual(LogMethodFilter.allCases.count, 6)
     }
+
+    func testProcessNameFilterMatchesCaseInsensitively() {
+        let filter = LogQueryFilter(processName: "Claude Code")
+        XCTAssertFalse(filter.isEmpty)
+        XCTAssertEqual(filter.normalizedProcessName, "Claude Code")
+        XCTAssertTrue(filter.matches(method: "POST", statusCode: 200, processName: "claude code"))
+        XCTAssertTrue(filter.matches(method: "POST", statusCode: 200, processName: "Claude Code"))
+        XCTAssertFalse(filter.matches(method: "POST", statusCode: 200, processName: "Cursor"))
+        XCTAssertFalse(filter.matches(method: "POST", statusCode: 200, processName: nil))
+    }
+
+    func testBlankProcessNameFilterCountsAsEmpty() {
+        let filter = LogQueryFilter(processName: "   ")
+        XCTAssertTrue(filter.isEmpty)
+        XCTAssertNil(filter.normalizedProcessName)
+        XCTAssertTrue(filter.matches(method: "GET", statusCode: 200, processName: nil))
+    }
+
+    func testLogEntryDecodesAndEncodesProcessAttribution() throws {
+        let json = """
+        {"id":7,"timestamp":1798090875,"method":"POST","url":"https://api.anthropic.com/v1/messages","host":"api.anthropic.com","path":"/v1/messages","queryParams":null,"requestSize":10,"responseSize":20,"statusCode":200,"latency":0.25,"requestHeaders":"{}","responseHeaders":"{}","requestBodyContent":null,"responseBodyContent":null,"trafficCategory":"API","processName":"Claude Code","processId":4242}
+        """
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        let entry = try decoder.decode(LogEntry.self, from: Data(json.utf8))
+        XCTAssertEqual(entry.processName, "Claude Code")
+        XCTAssertEqual(entry.processId, 4242)
+
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .secondsSince1970
+        let roundTripped = try decoder.decode(LogEntry.self, from: try encoder.encode(entry))
+        XCTAssertEqual(roundTripped.processName, "Claude Code")
+        XCTAssertEqual(roundTripped.processId, 4242)
+    }
 }

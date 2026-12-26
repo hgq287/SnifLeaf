@@ -142,6 +142,19 @@ struct LogDetailView: View {
                 InspectorKeyValueRow(label: "Latency") {
                     Text(String(format: "%.2f ms", log.latency * 1000))
                 }
+                if let appName = log.processName, !appName.isEmpty {
+                    InspectorKeyValueRow(label: "Source App") {
+                        if let pid = log.processId {
+                            Text("\(appName) (PID \(pid))")
+                        } else {
+                            Text(appName)
+                        }
+                    }
+                } else if let pid = log.processId {
+                    InspectorKeyValueRow(label: "Source App") {
+                        Text("PID \(pid)")
+                    }
+                }
                 InspectorKeyValueRow(label: "Category", showsDivider: false) {
                     Text(log.trafficCategory.rawValue)
                 }

@@ -6,7 +6,8 @@ SnifLeaf is a native macOS app for looking at HTTP and HTTPS traffic. It runs a 
 
 ## Features
 
-- Live Logs: a table of captured requests with sorting, search, filter chips, column choices, and lazy body loading for large payloads.
+- Live Logs: a table of captured requests with sorting, search, filter chips, source app attribution and filtering, column choices, and lazy body loading for large payloads.
+- App Capture: run scoped CLI sessions (Claude Code, Codex CLI, or custom commands) or capture chosen macOS apps directly with `--mode local:<app>` without turning on a system proxy.
 - Inspector: see the headers and body of a request and its response, formatted pretty or raw, and copy any request as a cURL command.
 - Export and Delete: export selected or filtered requests as JSON or a cURL shell script, and delete rows with confirmation and undo.
 - Capture Status: check proxy state, PID, uptime, bundled mitmproxy architecture, database and CA folder paths, session counters, and recent stderr output.
@@ -50,6 +51,15 @@ SnifLeaf runs without App Sandbox so it can launch the bundled `mitmdump` proces
 4. When you finish, stop the proxy in SnifLeaf and turn the system proxy off.
 
 SnifLeaf does not change your system proxy settings for you.
+
+### Per-app capture (no system proxy needed)
+
+Open **App Capture** in the sidebar to capture one tool at a time:
+
+- **CLI Session Launcher (ready now, no system approval needed):** pick **Claude Code** (`HTTPS_PROXY` and `NODE_EXTRA_CA_CERTS`), **Codex CLI** (`HTTPS_PROXY` and `CODEX_CA_CERTIFICATE`), or **Custom Command**. Copy the command or click **Launch in Terminal** while capture is running. Requests from that session are labeled with the source app automatically.
+- **GUI App Capture (`--mode local:<app>`):** switch Capture Mode to **Per-App Local Capture**, toggle presets (**Cursor**, **Claude Code**, **Codex**) or running macOS apps, and optionally include child processes (such as `Cursor Helper` and `node`).
+- **First-time macOS setup for GUI App Capture:** approve `org.mitmproxy.macos-redirector.network-extension` in System Settings under General, Login Items & Extensions (or Privacy & Security), and trust SnifLeaf's CA certificate in Keychain Access to read HTTPS bodies.
+- **macOS limits:** local capture intercepts outbound connections and their responses. Reading HTTPS bodies requires trusting the CA certificate, and apps that pin their own TLS certificates cannot have HTTPS bodies read.
 
 ### Data locations
 

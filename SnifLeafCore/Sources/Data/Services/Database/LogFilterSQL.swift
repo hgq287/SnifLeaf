@@ -28,6 +28,7 @@ public enum LogFilterSQL {
 
     static let methodColumn = "\"method\""
     static let statusColumn = "\"statusCode\""
+    static let processNameColumn = "\"processName\""
 
     /// The condition for the filter, or nil when no chip is on and nothing should be filtered.
     public static func clause(for filter: LogQueryFilter) -> Clause? {
@@ -41,6 +42,10 @@ public enum LogFilterSQL {
         if let status = statusClause(filter.statusClasses) {
             parts.append(status.sql)
             arguments += status.arguments
+        }
+        if let app = processNameClause(filter.normalizedProcessName) {
+            parts.append(app.sql)
+            arguments += app.arguments
         }
         guard !parts.isEmpty else { return nil }
         return Clause(sql: parts.joined(separator: " AND "), arguments: arguments)
@@ -73,6 +78,11 @@ public enum LogFilterSQL {
         let terms = ordered.map { _ in "(\(statusColumn) >= ? AND \(statusColumn) < ?)" }
         let arguments = ordered.flatMap { [$0.codes.lowerBound.databaseValue, $0.codes.upperBound.databaseValue] }
         return Clause(sql: "(" + terms.joined(separator: " OR ") + ")", arguments: arguments)
+    }
+
+    static func processNameClause(_ processName: String?) -> Clause? {
+        guard let processName, !processName.isEmpty else { return nil }
+        return Clause(sql: "\(processNameColumn) = ? COLLATE NOCASE", arguments: [processName.databaseValue])
     }
 
     private static func placeholders(_ count: Int) -> String {

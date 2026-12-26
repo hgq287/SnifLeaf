@@ -55,6 +55,9 @@ public protocol LogEntryRepository: AnyObject {
     /// The hosts with the most stored logs, most first.
     func fetchTopHosts(limit: Int) async throws -> [HostLogCount]
 
+    /// The source apps with the most stored logs, most first.
+    func fetchTopProcesses(limit: Int) async throws -> [ProcessLogCount]
+
     func insert(_ log: LogEntry) async throws
     func insertBatch(_ logs: [LogEntry]) async throws
 
@@ -91,6 +94,7 @@ public extension LogEntryRepository {
     func deleteLogs(ids: [Int64]) async throws -> [LogEntry] { [] }
     func restoreLogs(_ logs: [LogEntry]) async throws {}
     func applyRetention(maxAgeDays: Int, maxRowCount: Int) async throws -> Int { 0 }
+    func fetchTopProcesses(limit: Int) async throws -> [ProcessLogCount] { [] }
 
     func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?, sort: LogSortOrder) async throws -> [LogEntry] {
         try await fetchLogs(limit: limit, offset: offset, searchText: searchText, host: host, filter: .none, sort: sort)
@@ -119,6 +123,7 @@ public enum LogSortKey: String, CaseIterable, Sendable {
     case time
     case method
     case status
+    case processName
     case host
     case path
     case latency
@@ -179,6 +184,19 @@ public struct HostLogCount: Equatable, Identifiable {
 
     public init(host: String, count: Int) {
         self.host = host
+        self.count = count
+    }
+}
+
+/// How many stored logs one source app or process has.
+public struct ProcessLogCount: Equatable, Identifiable, Sendable {
+    public let processName: String
+    public let count: Int
+
+    public var id: String { processName }
+
+    public init(processName: String, count: Int) {
+        self.processName = processName
         self.count = count
     }
 }

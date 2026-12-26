@@ -26,9 +26,10 @@ public struct LogEntry: Codable, Identifiable, Equatable {
     public let requestBodyContent: Data?
     public let responseBodyContent: Data?
     public var trafficCategory: TrafficCategory
-    
+    public let processName: String?
+    public let processId: Int?
 
-    public init(id: Int64? = nil, timestamp: Date, method: String, url: String, host: String, path: String?, queryParams: String?, requestSize: Int, responseSize: Int, statusCode: Int, latency: Double, requestHeaders: String?, responseHeaders: String?, requestBodyContent: Data?, responseBodyContent: Data?, trafficCategory: TrafficCategory) {
+    public init(id: Int64? = nil, timestamp: Date, method: String, url: String, host: String, path: String?, queryParams: String?, requestSize: Int, responseSize: Int, statusCode: Int, latency: Double, requestHeaders: String?, responseHeaders: String?, requestBodyContent: Data?, responseBodyContent: Data?, trafficCategory: TrafficCategory, processName: String? = nil, processId: Int? = nil) {
         self.id = id
         self.timestamp = timestamp
         self.method = method
@@ -45,6 +46,8 @@ public struct LogEntry: Codable, Identifiable, Equatable {
         self.requestBodyContent = requestBodyContent
         self.responseBodyContent = responseBodyContent
         self.trafficCategory = trafficCategory
+        self.processName = processName
+        self.processId = processId
     }
     
     private enum CodingKeys: String, CodingKey {
@@ -54,6 +57,8 @@ public struct LogEntry: Codable, Identifiable, Equatable {
         case requestBodyContent
         case responseBodyContent
         case trafficCategory
+        case processName
+        case processId
     }
 
     // MARK: - Init from Decoder
@@ -96,6 +101,8 @@ public struct LogEntry: Codable, Identifiable, Equatable {
         
         let categoryString = try container.decode(String.self, forKey: .trafficCategory)
         trafficCategory = TrafficCategory.fromString(categoryString)
+        processName = try container.decodeIfPresent(String.self, forKey: .processName)
+        processId = try container.decodeIfPresent(Int.self, forKey: .processId)
     }
 }
 
@@ -122,6 +129,8 @@ extension LogEntry: FetchableRecord, MutablePersistableRecord {
         static let requestBodyContent = Column("request_body_content")
         static let responseBodyContent = Column("response_body_content")
         static let trafficCategory = Column("traffic_category")
+        static let processName = Column("processName")
+        static let processId = Column("processId")
     }
     
     // MARK: - init
@@ -142,6 +151,8 @@ extension LogEntry: FetchableRecord, MutablePersistableRecord {
         requestBodyContent = row[Columns.requestBodyContent]
         responseBodyContent = row[Columns.responseBodyContent]
         trafficCategory = TrafficCategory.fromString(row[Columns.trafficCategory])
+        processName = row.hasColumn(Columns.processName.name) ? row[Columns.processName] : nil
+        processId = row.hasColumn(Columns.processId.name) ? row[Columns.processId] : nil
     }
 
     // MARK: - encode
@@ -162,6 +173,8 @@ extension LogEntry: FetchableRecord, MutablePersistableRecord {
         container[Columns.requestBodyContent] = requestBodyContent
         container[Columns.responseBodyContent] = responseBodyContent
         container[Columns.trafficCategory] = trafficCategory.rawValue
+        container[Columns.processName] = processName
+        container[Columns.processId] = processId
     }
     
     // Update auto-incremented id upon successful insertion
@@ -189,7 +202,9 @@ extension LogEntry {
             responseHeaders: responseHeaders,
             requestBodyContent: requestBodyContent,
             responseBodyContent: responseBodyContent,
-            trafficCategory: trafficCategory
+            trafficCategory: trafficCategory,
+            processName: processName,
+            processId: processId
         )
     }
 
@@ -210,7 +225,9 @@ extension LogEntry {
             responseHeaders: domain.responseHeaders,
             requestBodyContent: domain.requestBodyContent,
             responseBodyContent: domain.responseBodyContent,
-            trafficCategory: domain.trafficCategory
+            trafficCategory: domain.trafficCategory,
+            processName: domain.processName,
+            processId: domain.processId
         )
     }
 }

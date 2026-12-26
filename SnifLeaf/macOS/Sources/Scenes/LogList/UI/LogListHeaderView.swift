@@ -72,7 +72,7 @@ struct LogListHeaderView: View {
                 .foregroundStyle(theme.text3)
                 .accessibilityHidden(true)
 
-            TextField("Search URL, method or status", text: $logListInteractor.searchText)
+            TextField("Search URL, app, method or status", text: $logListInteractor.searchText)
                 .textFieldStyle(.plain)
                 .font(.system(size: 12))
                 .focused(focus, equals: .search)

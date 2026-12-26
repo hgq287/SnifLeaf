@@ -136,6 +136,8 @@ public final class MitmProcessManager: ObservableObject {
     @Published public private(set) var droppedLineCount: Int = 0
     @Published public private(set) var bufferedCount: Int = 0
     @Published public private(set) var recentStderrLines: [String] = []
+    @Published public var captureMode: CaptureModeKind = .regular
+    @Published public var localInterceptSpec: String = ""
 
     public let listenHost: String
     public let listenPort: Int
@@ -174,6 +176,60 @@ public final class MitmProcessManager: ObservableObject {
 
     public var listenAddressDisplay: String {
         "\(listenHost):\(listenPort)"
+    }
+
+    /// Path to SnifLeaf's mitmproxy CA certificate file.
+    public var caCertificateURL: URL? {
+        confdirURL?.appendingPathComponent("mitmproxy-ca-cert.pem")
+    }
+
+    /// Control file watched by snifleaf_inspector.py for live set_intercept updates.
+    public var liveInterceptFileURL: URL? {
+        confdirURL?.appendingPathComponent("snifleaf-local-intercept.txt")
+    }
+
+    /// Builds the mitmdump CLI arguments for the chosen capture mode and local spec.
+    public func buildArguments(
+        scriptPath: String,
+        mode: CaptureModeKind,
+        localSpec: String
+    ) -> [String] {
+        var arguments = [
+            "-s", scriptPath,
+            "--mode", "regular",
+        ]
+        if mode == .localApps {
+            arguments.append(contentsOf: [
+                "--mode", LocalCaptureSpecBuilder.modeArgument(forSpec: localSpec),
+            ])
+        }
+        arguments.append(contentsOf: [
+            "--listen-host", listenHost,
+            "--listen-port", String(listenPort),
+            "--set", "block_global=false",
+        ])
+        if let confdirURL {
+            arguments.append(contentsOf: ["--set", "confdir=\(confdirURL.path)"])
+        }
+        return arguments
+    }
+
+    /// Updates the active local capture spec. When already running in localApps mode,
+    /// writes to the control file so snifleaf_inspector.py calls set_intercept live.
+    public func updateLocalInterceptSpec(_ spec: String) {
+        let normalized = LocalCaptureSpecBuilder.normalizedSpec(from: spec.split(separator: ",").map(String.init))
+        localInterceptSpec = normalized
+        guard captureMode == .localApps, isProxyRunning, let fileURL = liveInterceptFileURL else {
+            return
+        }
+        try? normalized.write(to: fileURL, atomically: true, encoding: .utf8)
+    }
+
+    /// Starts capture with an explicit mode and optional local spec.
+    public func startProxy(mode: CaptureModeKind, localSpec: String = "") async throws {
+        captureMode = mode
+        localInterceptSpec = LocalCaptureSpecBuilder.normalizedSpec(from: localSpec.split(separator: ",").map(String.init))
+        try await startProxy()
     }
 
     public var currentGeneration: UInt64 {
@@ -216,17 +272,19 @@ public final class MitmProcessManager: ObservableObject {
         let newTask = Process()
         newTask.executableURL = URL(fileURLWithPath: mitmdumpPath)
 
-        var arguments = [
-            "-s", scriptPath,
-            "--mode", "regular",
-            "--listen-host", listenHost,
-            "--listen-port", String(listenPort),
-            "--set", "block_global=false",
-        ]
-        if let confdirURL {
-            arguments.append(contentsOf: ["--set", "confdir=\(confdirURL.path)"])
-        }
+        let arguments = buildArguments(
+            scriptPath: scriptPath,
+            mode: captureMode,
+            localSpec: localInterceptSpec
+        )
         newTask.arguments = arguments
+
+        if captureMode == .localApps, let interceptFile = liveInterceptFileURL {
+            try? localInterceptSpec.write(to: interceptFile, atomically: true, encoding: .utf8)
+            var env = ProcessInfo.processInfo.environment
+            env["SNIFLEAF_INTERCEPT_FILE"] = interceptFile.path
+            newTask.environment = env
+        }
         newTask.standardOutput = stdoutPipe
         newTask.standardError = stderrPipe
 

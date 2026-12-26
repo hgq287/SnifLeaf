@@ -81,6 +81,12 @@ public final class GRDBLogEntryRepository: LogEntryRepository, LogEntryWriter {
         )
     }
 
+    public func fetchTopProcesses(limit: Int) async throws -> [ProcessLogCount] {
+        try await manager.fetchTopProcesses(limit: limit).map {
+            ProcessLogCount(processName: $0.processName, count: $0.count)
+        }
+    }
+
     public func fetchTopHosts(limit: Int) async throws -> [HostLogCount] {
         try await manager.fetchTopHosts(limit: limit).map { HostLogCount(host: $0.host, count: $0.count) }
     }

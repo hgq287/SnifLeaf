@@ -44,6 +44,8 @@ public class GRDBManager: ObservableObject {
         LogEntry.Columns.requestHeaders,
         LogEntry.Columns.responseHeaders,
         LogEntry.Columns.trafficCategory,
+        LogEntry.Columns.processName,
+        LogEntry.Columns.processId,
     ]
 
     private init() {}
@@ -145,6 +147,16 @@ public class GRDBManager: ObservableObject {
                 CREATE INDEX IF NOT EXISTS idx_log_entries_path_nocase_id ON log_entries (path COLLATE NOCASE, id);
                 CREATE INDEX IF NOT EXISTS idx_log_entries_method_nocase_id ON log_entries (method COLLATE NOCASE, id);
                 CREATE INDEX IF NOT EXISTS idx_log_entries_status_timestamp_id ON log_entries (statusCode, timestamp DESC, id DESC);
+            """)
+        }
+
+        migrator.registerMigration("addProcessAttributionToLogEntries") { db in
+            try db.alter(table: LogEntry.databaseTableName) { t in
+                t.add(column: LogEntry.Columns.processName.name, .text)
+                t.add(column: LogEntry.Columns.processId.name, .integer)
+            }
+            try db.execute(sql: """
+                CREATE INDEX IF NOT EXISTS idx_log_entries_processName_nocase_id ON log_entries (processName COLLATE NOCASE, id);
             """)
         }
 
@@ -269,7 +281,8 @@ public class GRDBManager: ObservableObject {
                     LogEntry.Columns.url.like(pattern) ||
                     LogEntry.Columns.host.like(pattern) ||
                     LogEntry.Columns.method.like(pattern) ||
-                    LogEntry.Columns.statusCode.like(pattern)
+                    LogEntry.Columns.statusCode.like(pattern) ||
+                    LogEntry.Columns.processName.like(pattern)
                 )
             }
             return try query.fetchAll(db)
@@ -289,7 +302,8 @@ public class GRDBManager: ObservableObject {
                 LogEntry.Columns.url.like(pattern) ||
                 LogEntry.Columns.host.like(pattern) ||
                 LogEntry.Columns.method.like(pattern) ||
-                LogEntry.Columns.statusCode.like(pattern)
+                LogEntry.Columns.statusCode.like(pattern) ||
+                LogEntry.Columns.processName.like(pattern)
             )
         }
         if let host {
@@ -346,6 +360,7 @@ public class GRDBManager: ObservableObject {
         case .time: expression = LogEntry.Columns.timestamp.sqlExpression
         case .method: expression = LogEntry.Columns.method.collating(.nocase)
         case .status: expression = LogEntry.Columns.statusCode.sqlExpression
+        case .processName: expression = LogEntry.Columns.processName.collating(.nocase)
         case .host: expression = LogEntry.Columns.host.collating(.nocase)
         case .path: expression = LogEntry.Columns.path.collating(.nocase)
         case .latency: expression = LogEntry.Columns.latency.sqlExpression
@@ -388,6 +403,29 @@ public class GRDBManager: ObservableObject {
                 row["total"], row["success"], row["redirect"],
                 row["clientError"], row["serverError"], row["averageLatency"]
             )
+        }
+    }
+
+    public func fetchTopProcesses(limit: Int) async throws -> [(processName: String, count: Int)] {
+        let pool = try requirePool()
+        return try await pool.read { db in
+            let rows = try Row.fetchAll(
+                db,
+                sql: """
+                SELECT processName, COUNT(*) AS logCount
+                FROM \(LogEntry.databaseTableName)
+                WHERE processName IS NOT NULL AND TRIM(processName) != ''
+                GROUP BY processName COLLATE NOCASE
+                ORDER BY logCount DESC, processName COLLATE NOCASE ASC
+                LIMIT ?
+                """,
+                arguments: [limit]
+            )
+            return rows.compactMap { row -> (processName: String, count: Int)? in
+                guard let name: String = row["processName"] else { return nil }
+                let count: Int = row["logCount"]
+                return (processName: name, count: count)
+            }
         }
     }
 

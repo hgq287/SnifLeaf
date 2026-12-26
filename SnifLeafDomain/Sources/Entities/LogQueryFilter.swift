@@ -2,7 +2,7 @@
 //  LogQueryFilter.swift
 //  SnifLeafDomain
 //
-//  The method and status filters of the log list, as plain typed values.
+//  The method, status, and source app filters of the log list, as plain typed values.
 //  Each case stands for a fixed value in the database, so no text typed in
 //  the UI ever ends up in the SQL.
 //
@@ -56,24 +56,40 @@ public enum LogStatusClass: Int, CaseIterable, Sendable, Hashable {
     }
 }
 
-/// The method and status chips that are turned on.
+/// The method, status, and source app filters that are turned on.
 ///
 /// Chips in the same group are joined with OR: GET and POST shows both.
-/// The two groups are joined with AND: GET with 4xx shows only GET requests that failed.
+/// Separate groups are joined with AND: GET with 4xx shows only GET requests that failed.
 /// An empty group does not filter at all, the same as the "All" chip.
 public struct LogQueryFilter: Equatable, Sendable {
     public var methods: Set<LogMethodFilter>
     public var statusClasses: Set<LogStatusClass>
+    public var processName: String?
 
-    public init(methods: Set<LogMethodFilter> = [], statusClasses: Set<LogStatusClass> = []) {
+    public init(
+        methods: Set<LogMethodFilter> = [],
+        statusClasses: Set<LogStatusClass> = [],
+        processName: String? = nil
+    ) {
         self.methods = methods
         self.statusClasses = statusClasses
+        self.processName = processName
     }
 
-    /// No chips turned on: every log shows.
+    /// No filters turned on: every log shows.
     public static let none = LogQueryFilter()
 
-    public var isEmpty: Bool { methods.isEmpty && statusClasses.isEmpty }
+    /// Trimmed source app filter, or nil when unset or blank.
+    public var normalizedProcessName: String? {
+        guard let raw = processName?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
+            return nil
+        }
+        return raw
+    }
+
+    public var isEmpty: Bool {
+        methods.isEmpty && statusClasses.isEmpty && normalizedProcessName == nil
+    }
 
     /// Turns one method chip on or off.
     public mutating func toggle(_ method: LogMethodFilter) {
@@ -86,9 +102,15 @@ public struct LogQueryFilter: Equatable, Sendable {
     }
 
     /// The same rules as the SQL, for logs that arrive live and are never read back from the database.
-    public func matches(method: String, statusCode: Int) -> Bool {
+    public func matches(method: String, statusCode: Int, processName: String? = nil) -> Bool {
         let methodOK = methods.isEmpty || methods.contains { $0.matches(method: method) }
         let statusOK = statusClasses.isEmpty || statusClasses.contains { $0.matches(statusCode: statusCode) }
-        return methodOK && statusOK
+        let appOK: Bool
+        if let expected = normalizedProcessName {
+            appOK = processName?.caseInsensitiveCompare(expected) == .orderedSame
+        } else {
+            appOK = true
+        }
+        return methodOK && statusOK && appOK
     }
 }

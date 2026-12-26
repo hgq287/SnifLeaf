@@ -143,6 +143,11 @@ public final class LogListInteractor: ObservableObject {
         (try? await logRepository.fetchLogs(ids: ids)) ?? []
     }
 
+    public func setProcessFilter(_ processName: String?) {
+        let trimmed = processName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        chipFilter.processName = (trimmed?.isEmpty == false) ? trimmed : nil
+    }
+
     public func setHostFilter(_ host: String?) {
         hostFilter = host
     }
@@ -266,14 +271,14 @@ public final class LogListInteractor: ObservableObject {
 
     private func belongsInList(_ log: SnifLeafDomain.LogEntry) -> Bool {
         if let host = hostFilter, log.host != host { return false }
-        guard chipFilter.matches(method: log.method, statusCode: log.statusCode) else { return false }
+        guard chipFilter.matches(method: log.method, statusCode: log.statusCode, processName: log.processName) else { return false }
         return Self.matchesSearch(log, text: appliedSearchText)
     }
 
     private static func matchesSearch(_ log: SnifLeafDomain.LogEntry, text: String) -> Bool {
         guard !text.isEmpty else { return true }
         let needle = text.lowercased()
-        let fields = [log.url, log.host ?? "", log.method, String(log.statusCode)]
+        let fields = [log.url, log.host ?? "", log.method, String(log.statusCode), log.processName ?? ""]
         return fields.contains { $0.lowercased().contains(needle) }
     }
 

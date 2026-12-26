@@ -116,8 +116,15 @@ struct ContentView: View {
         case .liveLogs:
             LogListView()
                 .environmentObject(appState.logListInteractor)
+        case .appCapture:
+            AppCaptureView()
+                .environmentObject(appState)
+                .environmentObject(appState.proxyManager)
         case .captureStatus:
-            CaptureStatusView(onOpenProxyControl: { selectedTab = .proxyControl })
+            CaptureStatusView(
+                onOpenProxyControl: { selectedTab = .proxyControl },
+                onOpenAppCapture: { selectedTab = .appCapture }
+            )
                 .environmentObject(appState)
                 .environmentObject(appState.proxyManager)
                 .environmentObject(appState.logProcessor)

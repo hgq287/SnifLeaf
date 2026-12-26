@@ -61,6 +61,8 @@ struct SceneTitleView: View {
             case (nil, false):
                 return requestCountText(total)
             }
+        case .appCapture:
+            return "Scoped CLI sessions and per-app local capture"
         case .captureStatus:
             return "Live state, local storage, and privacy"
         case .benchmarks:

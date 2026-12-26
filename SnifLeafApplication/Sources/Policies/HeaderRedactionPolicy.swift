@@ -59,7 +59,9 @@ public struct HeaderRedactionPolicy: Sendable {
             responseHeaders: redactHeadersJSON(log.responseHeaders),
             requestBodyContent: log.requestBodyContent,
             responseBodyContent: log.responseBodyContent,
-            trafficCategory: log.trafficCategory
+            trafficCategory: log.trafficCategory,
+            processName: log.processName,
+            processId: log.processId
         )
     }
 

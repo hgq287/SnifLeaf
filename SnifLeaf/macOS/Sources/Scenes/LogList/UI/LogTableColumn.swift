@@ -16,6 +16,7 @@ enum LogColumnID: String, CaseIterable, Identifiable {
     case time
     case method
     case status
+    case app
     case host
     case path
     case latency
@@ -50,6 +51,7 @@ struct LogColumn: Identifiable, Equatable {
         LogColumn(id: .time, title: "Time", width: 86, minWidth: 78, maxWidth: 180, alignment: .leading, sortKey: .time, isRequired: false),
         LogColumn(id: .method, title: "Method", width: 52, minWidth: 46, maxWidth: 110, alignment: .leading, sortKey: .method, isRequired: false),
         LogColumn(id: .status, title: "Status", width: 48, minWidth: 44, maxWidth: 100, alignment: .leading, sortKey: .status, isRequired: false),
+        LogColumn(id: .app, title: "App", width: 104, minWidth: 68, maxWidth: 220, alignment: .leading, sortKey: .processName, isRequired: false),
         LogColumn(id: .host, title: "Host", width: 158, minWidth: 70, maxWidth: 420, alignment: .leading, sortKey: .host, isRequired: false),
         LogColumn(id: .path, title: "Path", width: nil, minWidth: 150, maxWidth: .infinity, alignment: .leading, sortKey: .path, isRequired: true),
         LogColumn(id: .latency, title: "Latency", width: 90, minWidth: 74, maxWidth: 200, alignment: .trailing, sortKey: .latency, isRequired: false),
@@ -113,7 +115,7 @@ extension LogSortKey {
     /// Text columns start from A, the others start from the largest or newest value.
     var ascendingFirst: Bool {
         switch self {
-        case .method, .host, .path: return true
+        case .method, .processName, .host, .path: return true
         case .time, .status, .latency, .requestSize, .responseSize: return false
         }
     }

@@ -2,7 +2,7 @@
 //  LogEntry.swift
 //  SnifLeafDomain
 //
-//  Domain entity – framework-agnostic; no GRDB or persistence coupling.
+//  Domain entity with no database or UI coupling.
 //
 
 import Foundation
@@ -24,6 +24,8 @@ public struct LogEntry: Equatable, Identifiable, Codable {
     public let requestBodyContent: Data?
     public let responseBodyContent: Data?
     public var trafficCategory: TrafficCategory
+    public let processName: String?
+    public let processId: Int?
 
     public init(
         id: Int64? = nil,
@@ -41,7 +43,9 @@ public struct LogEntry: Equatable, Identifiable, Codable {
         responseHeaders: String?,
         requestBodyContent: Data?,
         responseBodyContent: Data?,
-        trafficCategory: TrafficCategory
+        trafficCategory: TrafficCategory,
+        processName: String? = nil,
+        processId: Int? = nil
     ) {
         self.id = id
         self.timestamp = timestamp
@@ -59,11 +63,14 @@ public struct LogEntry: Equatable, Identifiable, Codable {
         self.requestBodyContent = requestBodyContent
         self.responseBodyContent = responseBodyContent
         self.trafficCategory = trafficCategory
+        self.processName = processName
+        self.processId = processId
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, timestamp, method, url, host, path, queryParams, requestSize, responseSize, statusCode, latency
         case requestHeaders, responseHeaders, requestBodyContent, responseBodyContent, trafficCategory
+        case processName, processId
     }
 
     public init(from decoder: Decoder) throws {
@@ -82,18 +89,21 @@ public struct LogEntry: Equatable, Identifiable, Codable {
         requestHeaders = try container.decodeIfPresent(String.self, forKey: .requestHeaders)
         responseHeaders = try container.decodeIfPresent(String.self, forKey: .responseHeaders)
 
-        if let bodyString = try container.decodeIfPresent(String.self, forKey: .requestBodyContent) {
-            requestBodyContent = Data(base64Encoded: bodyString) ?? bodyString.data(using: .utf8)
+        if let requestBodyString = try container.decodeIfPresent(String.self, forKey: .requestBodyContent) {
+            requestBodyContent = requestBodyString.data(using: .utf8)
         } else {
             requestBodyContent = nil
         }
-        if let bodyString = try container.decodeIfPresent(String.self, forKey: .responseBodyContent) {
-            responseBodyContent = Data(base64Encoded: bodyString) ?? bodyString.data(using: .utf8)
+
+        if let responseBodyString = try container.decodeIfPresent(String.self, forKey: .responseBodyContent) {
+            responseBodyContent = responseBodyString.data(using: .utf8)
         } else {
             responseBodyContent = nil
         }
-        let categoryString = try container.decodeIfPresent(String.self, forKey: .trafficCategory) ?? TrafficCategory.unknown.rawValue
-        trafficCategory = TrafficCategory.fromString(categoryString)
+
+        trafficCategory = try container.decodeIfPresent(TrafficCategory.self, forKey: .trafficCategory) ?? .unknown
+        processName = try container.decodeIfPresent(String.self, forKey: .processName)
+        processId = try container.decodeIfPresent(Int.self, forKey: .processId)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -111,8 +121,21 @@ public struct LogEntry: Equatable, Identifiable, Codable {
         try container.encode(latency, forKey: .latency)
         try container.encodeIfPresent(requestHeaders, forKey: .requestHeaders)
         try container.encodeIfPresent(responseHeaders, forKey: .responseHeaders)
-        try container.encodeIfPresent(requestBodyContent?.base64EncodedString(), forKey: .requestBodyContent)
-        try container.encodeIfPresent(responseBodyContent?.base64EncodedString(), forKey: .responseBodyContent)
-        try container.encode(trafficCategory.rawValue, forKey: .trafficCategory)
+
+        if let requestBodyData = requestBodyContent, let requestBodyString = String(data: requestBodyData, encoding: .utf8) {
+            try container.encode(requestBodyString, forKey: .requestBodyContent)
+        } else {
+            try container.encodeNil(forKey: .requestBodyContent)
+        }
+
+        if let responseBodyData = responseBodyContent, let responseBodyString = String(data: responseBodyData, encoding: .utf8) {
+            try container.encode(responseBodyString, forKey: .responseBodyContent)
+        } else {
+            try container.encodeNil(forKey: .responseBodyContent)
+        }
+
+        try container.encode(trafficCategory, forKey: .trafficCategory)
+        try container.encodeIfPresent(processName, forKey: .processName)
+        try container.encodeIfPresent(processId, forKey: .processId)
     }
 }

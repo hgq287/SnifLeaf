@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Source app and process attribution (`processName` and `processId`) in the log model, additive SQLite migration with a NOCASE index, mitmproxy addon, App column, sidebar Top Apps list, filter chips, and inspector summary.
+- App Capture workspace with a CLI Session Launcher for Claude Code (`HTTPS_PROXY` and `NODE_EXTRA_CA_CERTS`), Codex CLI (`HTTPS_PROXY` and `CODEX_CA_CERTIFICATE`), and custom shell commands, plus copy and Launch in Terminal actions.
+- Per-App Local Capture mode (`--mode local:<spec>`) with built-in presets (Cursor with child process toggles, Claude Code, Codex), running macOS app discovery, live `set_intercept` updates, and first-time setup guidance.
 - Capture Status view showing proxy state, PID, uptime, bundled mitmproxy architecture, database and CA paths, session counters, and recent stderr lines.
 - Copy as cURL from the inspector and log table context menu with POSIX shell escaping.
 - Export selected or filtered requests as JSON or a cURL shell script.

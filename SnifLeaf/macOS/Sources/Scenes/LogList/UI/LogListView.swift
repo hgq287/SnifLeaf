@@ -17,7 +17,11 @@ enum LogListFocus: Hashable {
 }
 
 struct LogListView: View {
+    var onOpenAppCapture: (() -> Void)? = nil
+    var onOpenProxyControl: (() -> Void)? = nil
+
     @EnvironmentObject var logListInteractor: LogListInteractor
+    @EnvironmentObject var appState: AppState
     @Environment(\.theme) private var theme
 
     @FocusState private var focus: LogListFocus?
@@ -212,8 +216,7 @@ struct LogListView: View {
             Button("Undo") {
                 logListInteractor.undoLastDelete()
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
+            .buttonStyle(SnifLeafPrimaryButtonStyle(compact: true))
             Spacer()
             Button {
                 logListInteractor.dismissUndoBanner()

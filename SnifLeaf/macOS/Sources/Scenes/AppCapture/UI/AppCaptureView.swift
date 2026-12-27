@@ -129,13 +129,12 @@ struct AppCaptureView: View {
     private var captureModeCard: some View {
         ProxyPanel(title: "Capture Mode", symbol: "dot.radiowaves.left.and.right") {
             VStack(alignment: .leading, spacing: 12) {
-                Picker("Capture Mode", selection: $selectedMode) {
-                    ForEach(CaptureModeKind.allCases) { mode in
-                        Text(mode.title).tag(mode)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                InspectorSegmented(
+                    items: CaptureModeKind.allCases.map { .init(option: $0, title: $0.title) },
+                    selection: $selectedMode,
+                    accessibilityLabel: "Capture Mode"
+                )
+                .fixedSize()
 
                 Text(selectedMode.shortDescription)
                     .font(.system(size: 12))
@@ -146,14 +145,14 @@ struct AppCaptureView: View {
                         Label(primaryActionTitle, systemImage: primaryActionIcon)
                             .font(.system(size: 12, weight: .medium))
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(SnifLeafPrimaryButtonStyle())
                     .disabled(selectedMode == .localApps && computedLocalSpec.isEmpty)
 
                     if proxyManager.isProxyRunning {
                         Button("Stop Capture") {
                             proxyManager.stopProxy()
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(SnifLeafSecondaryButtonStyle())
                     }
 
                     Spacer()
@@ -188,13 +187,12 @@ struct AppCaptureView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(theme.text2)
 
-                Picker("CLI Preset", selection: $cliPreset) {
-                    ForEach(CLISessionPreset.allCases) { preset in
-                        Text(preset.title).tag(preset)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                InspectorSegmented(
+                    items: CLISessionPreset.allCases.map { .init(option: $0, title: $0.title) },
+                    selection: $cliPreset,
+                    accessibilityLabel: "CLI Preset"
+                )
+                .fixedSize()
 
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -248,7 +246,7 @@ struct AppCaptureView: View {
                         Label("Copy Command", systemImage: "doc.on.doc")
                             .font(.system(size: 12, weight: .medium))
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(SnifLeafSecondaryButtonStyle())
 
                     Button {
                         launchCLISession()
@@ -256,7 +254,7 @@ struct AppCaptureView: View {
                         Label("Launch in Terminal", systemImage: "play.fill")
                             .font(.system(size: 12, weight: .medium))
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(SnifLeafPrimaryButtonStyle())
                     .disabled(!proxyManager.isProxyRunning)
 
                     if !proxyManager.isProxyRunning {
@@ -271,7 +269,7 @@ struct AppCaptureView: View {
                 HStack(spacing: 6) {
                     Image(systemName: caCertificateExists ? "checkmark.circle.fill" : "info.circle")
                         .font(.system(size: 11))
-                        .foregroundStyle(caCertificateExists ? Color.green : theme.text3)
+                        .foregroundStyle(caCertificateExists ? theme.ok : theme.text3)
                     Text(
                         caCertificateExists
                             ? "CA certificate ready at \(caCertificateURL.path)"
@@ -337,7 +335,7 @@ struct AppCaptureView: View {
                             Label("Refresh", systemImage: "arrow.clockwise")
                                 .font(.system(size: 11))
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(SnifLeafSecondaryButtonStyle())
                         .controlSize(.small)
                     }
 
@@ -365,7 +363,7 @@ struct AppCaptureView: View {
                     Button("Add") {
                         addCustomExecutable()
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(SnifLeafSecondaryButtonStyle())
                     .disabled(customExecutableInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
 
@@ -520,13 +518,13 @@ struct AppCaptureView: View {
                             NSWorkspace.shared.open(url)
                         }
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(SnifLeafSecondaryButtonStyle())
                     .controlSize(.small)
 
                     Button("Reveal CA Folder") {
                         NSWorkspace.shared.activateFileViewerSelecting([AppConfig.mitmproxyConfigURL])
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(SnifLeafSecondaryButtonStyle())
                     .controlSize(.small)
                 }
                 .padding(.top, 2)

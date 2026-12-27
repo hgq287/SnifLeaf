@@ -2,8 +2,9 @@
 //  PageComponents.swift
 //  SnifLeaf-macOS
 //
-//  Building blocks for the full page screens (Benchmarks, AI Anomaly Detection):
-//  a page container, cards with a title row, summary number cards and an empty state.
+//  Building blocks for the full page screens (Benchmarks, AI Anomaly Detection,
+//  Capture Status, App Capture, Agent Monitor): page container, cards, summary
+//  number cards, empty/error states, and v4 token button and input styles.
 //
 
 import SwiftUI
@@ -21,7 +22,7 @@ struct PageContainer<Content: View>: View {
                 content()
             }
             .padding(.horizontal, 24)
-            .padding(.top, 24)
+            .padding(.top, 20)
             .padding(.bottom, 32)
             .frame(maxWidth: maxWidth)
             .frame(maxWidth: .infinity)
@@ -60,7 +61,7 @@ struct PageCard<Trailing: View, Content: View>: View {
                     trailing()
                 }
                 .padding(.horizontal, 16)
-                .frame(minHeight: 44)
+                .frame(minHeight: 42)
                 .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: 1) }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
@@ -68,9 +69,9 @@ struct PageCard<Trailing: View, Content: View>: View {
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.bgCard, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.line, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .background(theme.bgCard, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.line, lineWidth: 1))
+        .shadow(color: theme.isDark ? .clear : Color.black.opacity(0.05), radius: 2, x: 0, y: 1)
     }
 }
 
@@ -94,13 +95,13 @@ struct StatCard: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             Text(label)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(theme.text3)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(verbatim: value)
-                    .font(.system(size: 26, weight: .semibold))
+                    .font(.system(size: 28, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(tone == .bad ? theme.danger : theme.text1)
                 if let unit {
@@ -120,8 +121,9 @@ struct StatCard: View {
         .padding(.top, 14)
         .padding(.bottom, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.bgCard, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.line, lineWidth: 1))
+        .background(theme.bgCard, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.line, lineWidth: 1))
+        .shadow(color: theme.isDark ? .clear : Color.black.opacity(0.05), radius: 2, x: 0, y: 1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label), \(value)\(unit.map { " \($0)" } ?? ""), \(note)")
     }
@@ -165,7 +167,7 @@ struct PageEmptyState<Actions: View>: View {
             actions()
                 .padding(.top, 16)
         }
-        .frame(maxWidth: 340)
+        .frame(maxWidth: 380)
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -174,6 +176,148 @@ struct PageEmptyState<Actions: View>: View {
 extension PageEmptyState where Actions == EmptyView {
     init(symbol: String, title: String, message: String) {
         self.init(symbol: symbol, title: title, message: message, actions: { EmptyView() })
+    }
+}
+
+/// User-friendly error state with optional collapsible technical details so raw errors never clutter the card.
+struct PageErrorState<Actions: View>: View {
+    let title: String
+    let message: String
+    let technicalDetails: String?
+    @ViewBuilder var actions: () -> Actions
+
+    @Environment(\.theme) private var theme
+    @State private var showDetails = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                Circle().fill(theme.danger.opacity(0.10)).frame(width: 68, height: 68)
+                Circle().fill(theme.danger.opacity(0.16)).frame(width: 50, height: 50)
+                Image(systemName: "exclamationmark.triangle")
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(theme.danger)
+            }
+            .accessibilityHidden(true)
+            .padding(.bottom, 14)
+
+            Text(title)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(theme.text1)
+                .multilineTextAlignment(.center)
+                .padding(.bottom, 6)
+
+            Text(message)
+                .font(.system(size: 12))
+                .foregroundStyle(theme.text2)
+                .lineSpacing(4)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+
+            actions()
+                .padding(.top, 16)
+
+            if let technicalDetails, !technicalDetails.isEmpty {
+                DisclosureGroup(isExpanded: $showDetails) {
+                    Text(technicalDetails)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(theme.text3)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(10)
+                        .background(theme.bgInput, in: RoundedRectangle(cornerRadius: 6))
+                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(theme.line, lineWidth: 1))
+                        .padding(.top, 6)
+                } label: {
+                    Text("Technical details")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(theme.text3)
+                }
+                .padding(.top, 14)
+                .frame(maxWidth: 460)
+            }
+        }
+        .frame(maxWidth: 460)
+        .padding(32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// MARK: - v4 Token Button Styles
+
+struct SnifLeafPrimaryButtonStyle: ButtonStyle {
+    var compact: Bool = false
+    @Environment(\.theme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: compact ? 11.5 : 12, weight: .semibold))
+            .foregroundStyle(theme.accentInk)
+            .padding(.horizontal, compact ? 10 : 12)
+            .frame(height: compact ? 24 : 28)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(backgroundColor(pressed: configuration.isPressed))
+            )
+            .opacity(isEnabled ? 1 : 0.45)
+            .onHover { isHovered = $0 }
+    }
+
+    private func backgroundColor(pressed: Bool) -> Color {
+        if pressed { return theme.accent.opacity(0.85) }
+        return isHovered ? theme.accentStrong : theme.accent
+    }
+}
+
+struct SnifLeafSecondaryButtonStyle: ButtonStyle {
+    var compact: Bool = false
+    @Environment(\.theme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: compact ? 11.5 : 12, weight: .medium))
+            .foregroundStyle(theme.text1)
+            .padding(.horizontal, compact ? 10 : 12)
+            .frame(height: compact ? 24 : 28)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(configuration.isPressed ? theme.bgRaised2 : (isHovered ? theme.bgBtnHover : theme.bgRaised))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(theme.lineStrong, lineWidth: 1)
+            )
+            .opacity(isEnabled ? 1 : 0.45)
+            .onHover { isHovered = $0 }
+    }
+}
+
+struct SnifLeafDangerButtonStyle: ButtonStyle {
+    var compact: Bool = false
+    @Environment(\.theme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: compact ? 11.5 : 12, weight: .medium))
+            .foregroundStyle(theme.danger)
+            .padding(.horizontal, compact ? 10 : 12)
+            .frame(height: compact ? 24 : 28)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(theme.danger.opacity(configuration.isPressed ? 0.24 : (isHovered ? 0.18 : 0.12)))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(theme.danger.opacity(0.32), lineWidth: 1)
+            )
+            .opacity(isEnabled ? 1 : 0.45)
+            .onHover { isHovered = $0 }
     }
 }
 

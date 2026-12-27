@@ -9,11 +9,15 @@
 //
 
 import SwiftUI
+import AppKit
 import Shared
 
 struct ProxyControlView: View {
+    var onOpenAppCapture: (() -> Void)? = nil
+
     @EnvironmentObject var mitmProcessManager: MitmProcessManager
     @EnvironmentObject var console: ProxyConsoleRecorder
+    @Environment(\.theme) private var theme
 
     /// The width of the page content, measured so the layout can pick one or two columns.
     @State private var contentWidth: CGFloat = 0
@@ -24,6 +28,7 @@ struct ProxyControlView: View {
 
     var body: some View {
         PageContainer {
+            systemProxyNoticeBanner
             Group {
                 if contentWidth >= Self.twoColumnMinWidth {
                     // The left column is a little wider, like the design: 1.15 to 1.
@@ -63,6 +68,40 @@ struct ProxyControlView: View {
         if DebugProxyPreview.isEnabled { return DebugProxyPreview.sampleLog().lines }
         #endif
         return console.log.lines
+    }
+
+    private var systemProxyNoticeBanner: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "info.circle")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(theme.info)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("System proxy is left under your control")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(theme.text1)
+                Text("Starting the proxy listens on \(mitmProcessManager.listenAddressDisplay) without changing macOS Network settings. Point your browser or system proxy there, or use App Capture for scoped CLI and per-app capture.")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(theme.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            HStack(spacing: 8) {
+                if let onOpenAppCapture {
+                    Button("App Capture", action: onOpenAppCapture)
+                        .buttonStyle(SnifLeafSecondaryButtonStyle(compact: true))
+                }
+                Button("Network Settings") {
+                    if let url = URL(string: "x-apple.systempreferences:com.apple.Network-Settings.extension") {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
+                .buttonStyle(SnifLeafSecondaryButtonStyle(compact: true))
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(theme.info.opacity(theme.isDark ? 0.10 : 0.08), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.info.opacity(0.28), lineWidth: 1))
     }
 
     private var statusCard: some View {

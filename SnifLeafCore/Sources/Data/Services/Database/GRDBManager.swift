@@ -172,6 +172,22 @@ public class GRDBManager: ObservableObject {
             """)
         }
 
+        migrator.registerMigration("normalizeCanonicalLogEntryColumns") { db in
+            let columns = Set(try db.columns(in: LogEntry.databaseTableName).map(\.name))
+            let renames: [(legacy: String, canonical: String)] = [
+                ("requestHeaders", LogEntry.Columns.requestHeaders.name),
+                ("responseHeaders", LogEntry.Columns.responseHeaders.name),
+                ("requestBodyContent", LogEntry.Columns.requestBodyContent.name),
+                ("responseBodyContent", LogEntry.Columns.responseBodyContent.name),
+                ("trafficCategory", LogEntry.Columns.trafficCategory.name),
+            ]
+            for pair in renames where columns.contains(pair.legacy) && !columns.contains(pair.canonical) {
+                try db.execute(
+                    sql: "ALTER TABLE \(LogEntry.databaseTableName) RENAME COLUMN \"\(pair.legacy)\" TO \"\(pair.canonical)\""
+                )
+            }
+        }
+
         return migrator
     }
 

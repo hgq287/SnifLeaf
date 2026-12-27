@@ -46,6 +46,9 @@ public enum TimeRange: String, CaseIterable, Identifiable {
 }
 
 struct BenchmarkView: View {
+    var onOpenAppCapture: (() -> Void)? = nil
+    var onOpenProxyControl: (() -> Void)? = nil
+
     @EnvironmentObject var appState: AppState
     @Environment(\.theme) private var theme
 
@@ -92,15 +95,36 @@ struct BenchmarkView: View {
             )
             .fixedSize()
 
-            Picker("Time range", selection: Binding(get: { timeRange }, set: { timeRangeStored = $0.rawValue })) {
+            Menu {
                 ForEach(TimeRange.allCases) { range in
-                    Text(range.rawValue).tag(range)
+                    Button {
+                        timeRangeStored = range.rawValue
+                    } label: {
+                        HStack {
+                            Text(range.rawValue)
+                            if range == timeRange {
+                                Image(systemName: "checkmark")
+                            }
+                        }
+                    }
                 }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(timeRange.rawValue)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(theme.text1)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(theme.text3)
+                }
+                .padding(.horizontal, 10)
+                .frame(height: 28)
+                .background(theme.bgRaised, in: RoundedRectangle(cornerRadius: 7))
+                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(theme.lineStrong, lineWidth: 1))
             }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .controlSize(.small)
+            .menuStyle(.borderlessButton)
             .fixedSize()
+            .accessibilityLabel("Time range: \(timeRange.rawValue)")
 
             Spacer(minLength: 8)
 
@@ -133,8 +157,13 @@ struct BenchmarkView: View {
         let allRows = rows
         if let message = appState.benchmarkErrorMessage {
             emptyCard {
-                PageEmptyState(symbol: "exclamationmark.triangle", title: "Could Not Load Benchmarks", message: message) {
+                PageErrorState(
+                    title: "Could Not Load Benchmarks",
+                    message: message,
+                    technicalDetails: appState.benchmarkErrorDetail
+                ) {
                     Button("Try Again") { appState.fetchBenchmarks() }
+                        .buttonStyle(SnifLeafPrimaryButtonStyle())
                 }
             }
         } else if allRows.isEmpty {
@@ -144,9 +173,20 @@ struct BenchmarkView: View {
                 } else {
                     PageEmptyState(
                         symbol: "chart.bar.xaxis",
-                        title: "No Data for Selected Range",
-                        message: "Try adjusting the time range or make sure the proxy is running to generate traffic logs."
-                    )
+                        title: "No Requests in This Time Range",
+                        message: "Capture traffic with App Capture or Proxy Control, or switch the time range above to All Time."
+                    ) {
+                        HStack(spacing: 10) {
+                            if let onOpenAppCapture {
+                                Button("Open App Capture", action: onOpenAppCapture)
+                                    .buttonStyle(SnifLeafPrimaryButtonStyle())
+                            }
+                            if let onOpenProxyControl {
+                                Button("Proxy Control", action: onOpenProxyControl)
+                                    .buttonStyle(SnifLeafSecondaryButtonStyle())
+                            }
+                        }
+                    }
                 }
             }
         } else {

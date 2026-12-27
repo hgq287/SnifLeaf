@@ -135,4 +135,73 @@ final class RustLogStoreTests: XCTestCase {
         }
         XCTAssertEqual(count, 1)
     }
+
+    func testBenchmarkServiceQueriesFreshRustLogStoreDatabase() async throws {
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let dbURL = tempDir.appendingPathComponent("rust_benchmarks.sqlite3")
+        let rustStore = try RustLogStore(databaseURL: dbURL)
+
+        let now = Date()
+        let apiOk = SnifLeafDomain.LogEntry(
+            timestamp: now.addingTimeInterval(-30),
+            method: "POST",
+            url: "https://api.anthropic.com/v1/messages",
+            host: "api.anthropic.com",
+            path: "/v1/messages",
+            queryParams: nil,
+            requestSize: 200,
+            responseSize: 500,
+            statusCode: 200,
+            latency: 0.42,
+            requestHeaders: #"{"Content-Type":"application/json"}"#,
+            responseHeaders: #"{"Content-Type":"application/json"}"#,
+            requestBodyContent: Data(#"{"hello":"claude"}"#.utf8),
+            responseBodyContent: Data(#"{"ok":true}"#.utf8),
+            trafficCategory: .api,
+            processName: "Claude Code",
+            processId: 42
+        )
+        let apiErr = SnifLeafDomain.LogEntry(
+            timestamp: now.addingTimeInterval(-10),
+            method: "GET",
+            url: "https://api.github.com/repos/hgq287/SnifLeaf",
+            host: "api.github.com",
+            path: "/repos/hgq287/SnifLeaf",
+            queryParams: nil,
+            requestSize: 50,
+            responseSize: 120,
+            statusCode: 500,
+            latency: 1.25,
+            requestHeaders: nil,
+            responseHeaders: nil,
+            requestBodyContent: nil,
+            responseBodyContent: nil,
+            trafficCategory: .others,
+            processName: "Terminal",
+            processId: 99
+        )
+        try await rustStore.insertBatch([apiOk, apiErr])
+
+        // Open the same WAL database with GRDBManager + BenchmarkService (exact AppState flow).
+        let pool = try DatabasePool(path: dbURL.path)
+        let benchmarkService = BenchmarkService(dbPool: pool)
+
+        // All Time (nil startDate) and windowed startDate both succeed with zero SQL errors.
+        let allCategories = try await benchmarkService.fetchCategoryBenchmarks(since: nil)
+        XCTAssertEqual(allCategories.count, 2)
+        XCTAssertEqual(Set(allCategories.map(\.dimension)), ["API", "Others"])
+
+        let recentCategories = try await benchmarkService.fetchCategoryBenchmarks(since: now.addingTimeInterval(-3600))
+        XCTAssertEqual(recentCategories.count, 2)
+
+        let endpoints = try await benchmarkService.fetchEndpointBenchmarks(since: nil, filterByUrlContains: nil)
+        XCTAssertEqual(endpoints.count, 2)
+
+        let samples = try await benchmarkService.fetchLatencySamples(since: nil)
+        XCTAssertEqual(samples.count, 2)
+        XCTAssertEqual(samples.map(\.statusCode), [200, 500])
+    }
 }

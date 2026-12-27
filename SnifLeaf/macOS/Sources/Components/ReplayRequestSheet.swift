@@ -157,7 +157,7 @@ struct ReplayRequestSheet: View {
                         Label("Send", systemImage: "paperplane.fill")
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(SnifLeafPrimaryButtonStyle())
                 .disabled(isSending || draft.urlString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
                 if let response {
@@ -166,7 +166,7 @@ struct ReplayRequestSheet: View {
                     } label: {
                         Label(savedNotice ? "Saved" : "Save to Logs", systemImage: savedNotice ? "checkmark" : "square.and.arrow.down")
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(SnifLeafSecondaryButtonStyle())
                     .disabled(savedNotice)
                 }
 

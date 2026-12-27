@@ -33,6 +33,7 @@ final class BenchmarkInteractor {
 
         appState.isLoadingBenchmarks = true
         appState.benchmarkErrorMessage = nil
+        appState.benchmarkErrorDetail = nil
 
         Task {
             do {
@@ -64,7 +65,8 @@ final class BenchmarkInteractor {
                 appState.isLoadingBenchmarks = false
             } catch {
                 guard number == loadNumber else { return }
-                appState.benchmarkErrorMessage = "Failed to load benchmarks: \(error.localizedDescription)"
+                appState.benchmarkErrorMessage = "Benchmarks could not be loaded from the local database right now. Try refreshing or check Capture Status."
+                appState.benchmarkErrorDetail = error.localizedDescription
                 appState.isLoadingBenchmarks = false
             }
         }

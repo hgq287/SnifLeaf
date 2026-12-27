@@ -18,11 +18,12 @@ const GRDB_MIGRATIONS: &[&str] = &[
     "addNocaseSortIndexes",
     "addProcessAttributionToLogEntries",
     "addSecretFindingsToLogEntries",
+    "normalizeCanonicalLogEntryColumns",
 ];
 
-const LIST_COLUMNS_SQL: &str = "id, timestamp, method, url, host, path, queryParams,     requestSize, responseSize, statusCode, latency, requestHeaders, responseHeaders,     trafficCategory, processName, processId, secretFindingsCount, secretFindingsJSON";
+const LIST_COLUMNS_SQL: &str = "id, timestamp, method, url, host, path, queryParams,     requestSize, responseSize, statusCode, latency, request_headers, response_headers,     traffic_category, processName, processId, secretFindingsCount, secretFindingsJSON";
 
-const FULL_COLUMNS_SQL: &str = "id, timestamp, method, url, host, path, queryParams,     requestSize, responseSize, statusCode, latency, requestHeaders, responseHeaders,     requestBodyContent, responseBodyContent, trafficCategory, processName, processId,     secretFindingsCount, secretFindingsJSON";
+const FULL_COLUMNS_SQL: &str = "id, timestamp, method, url, host, path, queryParams,     requestSize, responseSize, statusCode, latency, request_headers, response_headers,     request_body_content, response_body_content, traffic_category, processName, processId,     secretFindingsCount, secretFindingsJSON";
 
 /// Thread-safe SQLite log storage engine using bundled SQLite.
 /// 100% schema-compatible with existing GRDB databases created by SnifLeaf.
@@ -374,7 +375,7 @@ impl SnifLeafStore {
             )?;
 
         let mut stmt = conn.prepare(
-            "SELECT trafficCategory, COUNT(*) FROM log_entries GROUP BY trafficCategory",
+            "SELECT traffic_category, COUNT(*) FROM log_entries GROUP BY traffic_category",
         )?;
         let mut category_counts = BTreeMap::new();
         let rows = stmt.query_map([], |row| {
@@ -411,11 +412,11 @@ fn migrate_schema(conn: &Connection) -> Result<()> {
             responseSize INTEGER NOT NULL,
             statusCode INTEGER NOT NULL,
             latency DOUBLE NOT NULL,
-            requestHeaders TEXT,
-            responseHeaders TEXT,
-            requestBodyContent BLOB,
-            responseBodyContent BLOB,
-            trafficCategory TEXT NOT NULL COLLATE NOCASE,
+            request_headers TEXT,
+            response_headers TEXT,
+            request_body_content BLOB,
+            response_body_content BLOB,
+            traffic_category TEXT NOT NULL COLLATE NOCASE,
             processName TEXT,
             processId INTEGER,
             secretFindingsCount INTEGER NOT NULL DEFAULT 0,
@@ -424,7 +425,24 @@ fn migrate_schema(conn: &Connection) -> Result<()> {
     )?;
 
     // Inspect existing columns so pre-existing GRDB databases upgrade additively with zero data loss.
-    let existing_cols = table_columns(conn, "log_entries")?;
+    let mut existing_cols = table_columns(conn, "log_entries")?;
+    let legacy_renames = [
+        ("requestHeaders", "request_headers"),
+        ("responseHeaders", "response_headers"),
+        ("requestBodyContent", "request_body_content"),
+        ("responseBodyContent", "response_body_content"),
+        ("trafficCategory", "traffic_category"),
+    ];
+    for (legacy, canonical) in legacy_renames {
+        if existing_cols.contains(legacy) && !existing_cols.contains(canonical) {
+            conn.execute(
+                &format!("ALTER TABLE log_entries RENAME COLUMN \"{legacy}\" TO \"{canonical}\""),
+                [],
+            )?;
+            existing_cols.remove(legacy);
+            existing_cols.insert(canonical.to_string());
+        }
+    }
     if !existing_cols.contains("processName") {
         conn.execute("ALTER TABLE log_entries ADD COLUMN processName TEXT", [])?;
     }
@@ -500,8 +518,8 @@ fn insert_one(conn: &Connection, entry: &LogEntry) -> Result<LogEntry> {
             "INSERT OR REPLACE INTO log_entries (
                 id, timestamp, method, url, host, path, queryParams,
                 requestSize, responseSize, statusCode, latency,
-                requestHeaders, responseHeaders, requestBodyContent, responseBodyContent,
-                trafficCategory, processName, processId, secretFindingsCount, secretFindingsJSON
+                request_headers, response_headers, request_body_content, response_body_content,
+                traffic_category, processName, processId, secretFindingsCount, secretFindingsJSON
             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)",
             rusqlite::params![
                 explicit_id,
@@ -532,8 +550,8 @@ fn insert_one(conn: &Connection, entry: &LogEntry) -> Result<LogEntry> {
             "INSERT INTO log_entries (
                 timestamp, method, url, host, path, queryParams,
                 requestSize, responseSize, statusCode, latency,
-                requestHeaders, responseHeaders, requestBodyContent, responseBodyContent,
-                trafficCategory, processName, processId, secretFindingsCount, secretFindingsJSON
+                request_headers, response_headers, request_body_content, response_body_content,
+                traffic_category, processName, processId, secretFindingsCount, secretFindingsJSON
             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
             rusqlite::params![
                 ts_str,
@@ -579,7 +597,7 @@ fn build_filter_where(
         let pattern = format!("%{trimmed_search}%");
         if filter.search_bodies {
             parts.push(
-                "(url LIKE ? COLLATE NOCASE OR host LIKE ? COLLATE NOCASE OR path LIKE ? COLLATE NOCASE                  OR method LIKE ? COLLATE NOCASE OR queryParams LIKE ? COLLATE NOCASE OR processName LIKE ? COLLATE NOCASE                  OR CAST(requestBodyContent AS TEXT) LIKE ? COLLATE NOCASE OR CAST(responseBodyContent AS TEXT) LIKE ? COLLATE NOCASE)"
+                "(url LIKE ? COLLATE NOCASE OR host LIKE ? COLLATE NOCASE OR path LIKE ? COLLATE NOCASE                  OR method LIKE ? COLLATE NOCASE OR queryParams LIKE ? COLLATE NOCASE OR processName LIKE ? COLLATE NOCASE                  OR CAST(request_body_content AS TEXT) LIKE ? COLLATE NOCASE OR CAST(response_body_content AS TEXT) LIKE ? COLLATE NOCASE)"
                     .to_string(),
             );
             for _ in 0..8 {
@@ -648,7 +666,7 @@ fn build_filter_where(
     }
 
     if let Some(cat) = filter.category {
-        parts.push("trafficCategory = ? COLLATE NOCASE".to_string());
+        parts.push("traffic_category = ? COLLATE NOCASE".to_string());
         params.push(Value::Text(cat.as_str().to_string()));
     }
 
@@ -801,4 +819,84 @@ pub fn parse_timestamp_str(s: &str) -> i64 {
         return Utc.from_utc_datetime(&naive).timestamp_millis();
     }
     0
+
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn migrates_legacy_camelcase_columns_to_canonical_grdb_schema() {
+        let dir = std::env::temp_dir().join(format!("snifleaf_legacy_col_test_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let db_path = dir.join("legacy.sqlite3");
+        let _ = std::fs::remove_file(&db_path);
+
+        {
+            let conn = Connection::open(&db_path).unwrap();
+            conn.execute_batch(
+                "CREATE TABLE log_entries (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    timestamp DATETIME NOT NULL,
+                    method TEXT NOT NULL,
+                    url TEXT NOT NULL,
+                    host TEXT NOT NULL,
+                    path TEXT,
+                    queryParams TEXT,
+                    requestSize INTEGER NOT NULL,
+                    responseSize INTEGER NOT NULL,
+                    statusCode INTEGER NOT NULL,
+                    latency DOUBLE NOT NULL,
+                    requestHeaders TEXT,
+                    responseHeaders TEXT,
+                    requestBodyContent BLOB,
+                    responseBodyContent BLOB,
+                    trafficCategory TEXT NOT NULL COLLATE NOCASE,
+                    processName TEXT,
+                    processId INTEGER,
+                    secretFindingsCount INTEGER NOT NULL DEFAULT 0,
+                    secretFindingsJSON TEXT
+                );
+                INSERT INTO log_entries (
+                    timestamp, method, url, host, path, requestSize, responseSize,
+                    statusCode, latency, requestHeaders, responseHeaders,
+                    requestBodyContent, responseBodyContent, trafficCategory
+                ) VALUES (
+                    '2026-12-26 10:00:00.000', 'POST', 'https://api.example.com/v1/chat',
+                    'api.example.com', '/v1/chat', 12, 24, 200, 0.25,
+                    '{\"Content-Type\":\"application/json\"}', '{}',
+                    CAST('{\"hello\":\"world\"}' AS BLOB), CAST('{\"ok\":true}' AS BLOB),
+                    'API'
+                );",
+            )
+            .unwrap();
+        }
+
+        let store = SnifLeafStore::open(&db_path).unwrap();
+        let stats = store.stats().unwrap();
+        assert_eq!(stats.total_rows, 1);
+        assert_eq!(stats.category_counts.get("API").copied(), Some(1));
+
+        let mut filter = LogQueryFilter::default();
+        filter.category = Some(TrafficCategory::Api);
+        filter.search_bodies = true;
+        let page = store
+            .fetch_logs(&LogQueryRequest {
+                search_text: "hello".to_string(),
+                host: None,
+                filter,
+                ..LogQueryRequest::default()
+            })
+            .unwrap();
+        assert_eq!(page.items.len(), 1);
+        assert_eq!(page.items[0].traffic_category, TrafficCategory::Api);
+
+        let full = store.fetch_log_by_id(page.items[0].id.unwrap()).unwrap().unwrap();
+        assert!(full.request_body_base64.is_some());
+        assert!(full.response_body_base64.is_some());
+
+        let _ = std::fs::remove_file(&db_path);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

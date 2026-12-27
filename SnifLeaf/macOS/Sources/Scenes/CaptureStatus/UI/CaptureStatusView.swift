@@ -111,13 +111,11 @@ struct CaptureStatusView: View {
                     Button("Open App Capture") {
                         onOpenAppCapture()
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
+                    .buttonStyle(SnifLeafPrimaryButtonStyle(compact: true))
                     Button("Open Proxy Control") {
                         onOpenProxyControl()
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    .buttonStyle(SnifLeafSecondaryButtonStyle(compact: true))
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)

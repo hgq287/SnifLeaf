@@ -15,6 +15,10 @@ struct LogListBodyView: View {
     var onCopyAsCurl: ((SnifLeafDomain.LogEntry) -> Void)? = nil
     var onExport: ((SnifLeafDomain.LogEntry) -> Void)? = nil
     var onRequestDelete: ((SnifLeafDomain.LogEntry) -> Void)? = nil
+    var isProxyRunning: Bool = false
+    var listenAddress: String = ProxyAddress.display
+    var onOpenAppCapture: (() -> Void)? = nil
+    var onOpenProxyControl: (() -> Void)? = nil
 
     // Remembers where the user is reading, so new logs at the top do not move the list.
     @State private var readingPosition = ReadingPosition()
@@ -53,7 +57,13 @@ struct LogListBodyView: View {
             }
 
             if let emptyState {
-                LogListEmptyStateView(kind: emptyState) {
+                LogListEmptyStateView(
+                    kind: emptyState,
+                    isProxyRunning: isProxyRunning,
+                    listenAddress: listenAddress,
+                    onOpenAppCapture: onOpenAppCapture,
+                    onOpenProxyControl: onOpenProxyControl
+                ) {
                     logListInteractor.clearFilters()
                 }
             } else {

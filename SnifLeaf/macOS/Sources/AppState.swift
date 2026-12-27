@@ -38,6 +38,7 @@ public final class AppState: ObservableObject {
     @Published public var endpointMetrics: [String: SnifLeafDomain.BenchmarkMetrics] = [:]
     @Published public var isLoadingBenchmarks: Bool = false
     @Published public var benchmarkErrorMessage: String?
+    @Published public var benchmarkErrorDetail: String?
 
     private let logRepository: any LogEntryRepository
     private var benchmarkInteractor: BenchmarkInteractor!

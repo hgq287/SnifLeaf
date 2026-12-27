@@ -40,13 +40,11 @@ struct ExportLogsSheet: View {
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(theme.text2)
                         .frame(width: 72, alignment: .leading)
-                    Picker("Format", selection: $format) {
-                        ForEach(LogExportFormat.allCases) { item in
-                            Text(item.title).tag(item)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
+                    InspectorSegmented(
+                        items: LogExportFormat.allCases.map { .init(option: $0, title: $0.title) },
+                        selection: $format,
+                        accessibilityLabel: "Export format"
+                    )
                 }
 
                 HStack {
@@ -54,12 +52,14 @@ struct ExportLogsSheet: View {
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(theme.text2)
                         .frame(width: 72, alignment: .leading)
-                    Picker("Requests", selection: $scope) {
-                        Text("This request").tag(LogExportScope.selected)
-                        Text("\(visibleCount) shown").monospacedDigit().tag(LogExportScope.visible)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
+                    InspectorSegmented(
+                        items: [
+                            .init(option: LogExportScope.selected, title: "This request"),
+                            .init(option: LogExportScope.visible, title: "\(visibleCount) shown"),
+                        ],
+                        selection: $scope,
+                        accessibilityLabel: "Requests to export"
+                    )
                 }
             }
             .padding(12)
@@ -87,11 +87,12 @@ struct ExportLogsSheet: View {
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }
+                    .buttonStyle(SnifLeafSecondaryButtonStyle())
                     .keyboardShortcut(.cancelAction)
                 Button(isExporting ? "Exporting..." : "Export...") {
                     runExport()
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(SnifLeafPrimaryButtonStyle())
                 .disabled(isExporting)
                 .keyboardShortcut(.defaultAction)
             }

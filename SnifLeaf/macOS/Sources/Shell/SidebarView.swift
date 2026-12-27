@@ -2,8 +2,9 @@
 //  SidebarView.swift
 //  SnifLeaf-macOS
 //
-//  The app sidebar: screens grouped into Capture, Watch, Analyze and Proxy,
-//  with Settings and the engine note pinned to the bottom.
+//  The app sidebar following the v4 token design: screens grouped into Capture,
+//  Watch, Analyze and Proxy, with dynamic Hosts and Apps quick filters, and
+//  Settings plus the engine note pinned to the bottom.
 //
 
 import SwiftUI
@@ -72,197 +73,108 @@ struct SidebarView: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        List(selection: listSelection) {
-            ForEach(SidebarSection.allCases) { section in
-                Section {
-                    ForEach(section.tabs) { tab in
-                        row(for: tab)
-                            .tag(tab)
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(Array(SidebarSection.allCases.enumerated()), id: \.element.id) { index, section in
+                        sectionHeader(section.rawValue, topPadding: index == 0 ? 8 : 14)
+
+                        ForEach(section.tabs) { tab in
+                            SidebarNavRow(
+                                title: tab.title,
+                                systemImage: tab.systemImage,
+                                isSelected: selection == tab,
+                                badge: badge(for: tab)
+                            ) {
+                                selection = tab
+                            }
+                        }
                     }
-                } header: {
-                    Text(section.rawValue)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(theme.text3)
+
+                    if !traffic.topHosts.isEmpty {
+                        sectionHeader("Hosts", topPadding: 14)
+                        ForEach(traffic.topHosts) { item in
+                            hostRow(item)
+                        }
+                    }
+
+                    if !traffic.topProcesses.isEmpty {
+                        sectionHeader("Apps", topPadding: 14)
+                        ForEach(traffic.topProcesses) { item in
+                            processRow(item)
+                        }
+                    }
                 }
+                .padding(.horizontal, 10)
+                .padding(.bottom, 12)
             }
 
-            if !traffic.topProcesses.isEmpty {
-                appsSection
-            }
-
-            if !traffic.topHosts.isEmpty {
-                hostsSection
-            }
-        }
-        .listStyle(.sidebar)
-        .scrollContentBackground(.hidden)
-        .background(theme.bgSidebar)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
             footer
         }
-    }
-
-    /// The list only selects grouped screens. Settings is selected from the footer,
-    /// so the list shows no selection while Settings is open.
-    private var listSelection: Binding<SidebarTab?> {
-        Binding(
-            get: { selection.section == nil ? nil : selection },
-            set: { newValue in
-                if let newValue { selection = newValue }
-            }
-        )
-    }
-
-    private func row(for tab: SidebarTab) -> some View {
-        HStack(spacing: 8) {
-            Label(tab.title, systemImage: tab.systemImage)
-                .foregroundStyle(theme.text1)
-            Spacer(minLength: 4)
-            countBadge(for: tab)
+        .background(theme.bgSidebar)
+        .overlay(alignment: .trailing) {
+            Rectangle()
+                .fill(theme.line)
+                .frame(width: 1)
         }
-        .padding(.vertical, 2)
     }
 
-    @ViewBuilder
-    private func countBadge(for tab: SidebarTab) -> some View {
+    private func sectionHeader(_ title: String, topPadding: CGFloat) -> some View {
+        Text(title)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(theme.text3)
+            .padding(.horizontal, 8)
+            .padding(.top, topPadding)
+            .padding(.bottom, 4)
+    }
+
+    private func badge(for tab: SidebarTab) -> SidebarRowBadge? {
         switch tab {
         case .liveLogs where traffic.summary.totalCount > 0:
-            // All stored requests, counted in the database, not only the loaded page.
-            Text(traffic.summary.totalCount.formatted())
-                .font(.system(size: 11).monospacedDigit())
-                .foregroundStyle(theme.text3)
+            return .count(traffic.summary.totalCount)
         case .anomalies where !anomalies.anomalies.isEmpty:
-            HStack(spacing: 4) {
-                Circle()
-                    .fill(theme.danger)
-                    .frame(width: 6, height: 6)
-                Text(anomalies.anomalies.count.formatted())
-                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(theme.danger)
-            }
+            return .alertCount(anomalies.anomalies.count)
         default:
-            EmptyView()
+            return nil
         }
     }
 
-    // MARK: Apps
-
-    private var appsSection: some View {
-        Section {
-            ForEach(traffic.topProcesses) { item in
-                appRow(item)
-            }
-        } header: {
-            HStack {
-                Text("Apps")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(theme.text3)
-                Spacer()
-                if logList.chipFilter.normalizedProcessName != nil {
-                    Button("Show All") {
-                        logList.setProcessFilter(nil)
-                    }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 11))
-                    .foregroundStyle(theme.accentText)
-                }
-            }
-        }
-    }
-
-    private func appRow(_ item: ProcessLogCount) -> some View {
-        let isActive = logList.chipFilter.normalizedProcessName?.caseInsensitiveCompare(item.processName) == .orderedSame
-
-        return Button {
-            selection = .liveLogs
-            logList.setProcessFilter(isActive ? nil : item.processName)
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "app.badge")
-                    .font(.system(size: 11))
-                    .foregroundStyle(theme.text3)
-                Text(item.processName)
-                    .font(.system(size: 12))
-                    .foregroundStyle(theme.text1)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                Spacer(minLength: 4)
-                Text(item.count.formatted())
-                    .font(.system(size: 11).monospacedDigit())
-                    .foregroundStyle(theme.text3)
-            }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(
-                RoundedRectangle(cornerRadius: 5)
-                    .fill(isActive ? theme.bgSelected : Color.clear)
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help("Show only \(item.processName)")
-        .accessibilityAddTraits(isActive ? .isSelected : [])
-    }
-
-    // MARK: - Hosts
-
-    /// The busiest hosts over all stored logs. Clicking one shows only its logs
-    /// in Live Logs. Clicking it again, or Show All, clears the filter.
-    private var hostsSection: some View {
-        Section {
-            ForEach(traffic.topHosts) { item in
-                hostRow(item)
-            }
-        } header: {
-            HStack {
-                Text("Hosts")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(theme.text3)
-                Spacer()
-                if logList.hostFilter != nil {
-                    Button("Show All") {
-                        logList.setHostFilter(nil)
-                    }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 11))
-                    .foregroundStyle(theme.accentText)
-                }
+    private func processRow(_ item: ProcessLogCount) -> some View {
+        let isActive = selection == .liveLogs
+            && logList.chipFilter.normalizedProcessName?.caseInsensitiveCompare(item.processName) == .orderedSame
+        return SidebarFilterRow(
+            title: item.processName,
+            systemImage: "app.dashed",
+            count: item.count,
+            isActive: isActive,
+            helpText: "Show only requests from \(item.processName)"
+        ) {
+            if isActive {
+                logList.setProcessFilter(nil)
+            } else {
+                logList.setProcessFilter(item.processName)
+                selection = .liveLogs
             }
         }
     }
 
     private func hostRow(_ item: HostLogCount) -> some View {
-        let isActive = logList.hostFilter == item.host
-
-        return Button {
-            selection = .liveLogs
-            logList.setHostFilter(isActive ? nil : item.host)
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "globe")
-                    .font(.system(size: 11))
-                    .foregroundStyle(theme.text3)
-                Text(item.host)
-                    .font(.system(size: 12))
-                    .foregroundStyle(theme.text1)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Spacer(minLength: 4)
-                Text(item.count.formatted())
-                    .font(.system(size: 11).monospacedDigit())
-                    .foregroundStyle(theme.text3)
+        let isActive = selection == .liveLogs
+            && logList.hostFilter?.caseInsensitiveCompare(item.host) == .orderedSame
+        return SidebarFilterRow(
+            title: item.host,
+            systemImage: "globe",
+            count: item.count,
+            isActive: isActive,
+            helpText: "Show only \(item.host)"
+        ) {
+            if isActive {
+                logList.setHostFilter(nil)
+            } else {
+                logList.setHostFilter(item.host)
+                selection = .liveLogs
             }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(
-                RoundedRectangle(cornerRadius: 5)
-                    .fill(isActive ? theme.bgSelected : Color.clear)
-            )
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .help("Show only \(item.host)")
-        .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 
     private var footer: some View {
@@ -271,29 +183,146 @@ struct SidebarView: View {
                 .fill(theme.line)
                 .frame(height: 1)
 
-            Button {
+            SidebarNavRow(
+                title: SidebarTab.settings.title,
+                systemImage: SidebarTab.settings.systemImage,
+                isSelected: selection == .settings,
+                badge: nil
+            ) {
                 selection = .settings
-            } label: {
-                Label(SidebarTab.settings.title, systemImage: SidebarTab.settings.systemImage)
-                    .foregroundStyle(theme.text1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
-                    .background(
-                        RoundedRectangle(cornerRadius: 6)
-                            .fill(selection == .settings ? theme.navActive : Color.clear)
-                    )
-                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 10)
+            .padding(.top, 2)
 
-            Label("mitmproxy engine, bundled", systemImage: "cpu")
-                .font(.system(size: 11))
-                .foregroundStyle(theme.text3)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 10)
+            HStack(spacing: 6) {
+                Image(systemName: "cpu")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(theme.text4)
+                Text("mitmproxy engine, bundled")
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.text3)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 18)
+            .padding(.bottom, 10)
         }
         .background(theme.bgSidebar)
+    }
+}
+
+private enum SidebarRowBadge {
+    case count(Int)
+    case alertCount(Int)
+}
+
+private struct SidebarNavRow: View {
+    let title: String
+    let systemImage: String
+    let isSelected: Bool
+    let badge: SidebarRowBadge?
+    let action: () -> Void
+
+    @Environment(\.theme) private var theme
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? theme.accent : theme.text3)
+                    .frame(width: 18, alignment: .center)
+
+                Text(title)
+                    .font(.system(size: 13, weight: isSelected ? .medium : .regular))
+                    .foregroundStyle(isSelected ? theme.text1 : theme.text2)
+                    .lineLimit(1)
+
+                Spacer(minLength: 4)
+
+                if let badge {
+                    badgeView(badge)
+                }
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 28)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(isSelected ? theme.navActive : (isHovered ? theme.bgHover : Color.clear))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(isSelected ? theme.line : Color.clear, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private func badgeView(_ badge: SidebarRowBadge) -> some View {
+        switch badge {
+        case .count(let n):
+            Text(n.formatted())
+                .font(.system(size: 11).monospacedDigit())
+                .foregroundStyle(theme.text3)
+        case .alertCount(let n):
+            HStack(spacing: 4) {
+                Circle()
+                    .fill(theme.danger)
+                    .frame(width: 6, height: 6)
+                Text(n.formatted())
+                    .font(.system(size: 11, weight: .medium).monospacedDigit())
+                    .foregroundStyle(theme.text2)
+            }
+        }
+    }
+}
+
+private struct SidebarFilterRow: View {
+    let title: String
+    let systemImage: String
+    let count: Int
+    let isActive: Bool
+    let helpText: String
+    let action: () -> Void
+
+    @Environment(\.theme) private var theme
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(isActive ? theme.accent : theme.text3)
+                    .frame(width: 18, alignment: .center)
+
+                Text(title)
+                    .font(.system(size: 12, weight: isActive ? .medium : .regular))
+                    .foregroundStyle(isActive ? theme.text1 : theme.text2)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+
+                Spacer(minLength: 4)
+
+                Text(count.formatted())
+                    .font(.system(size: 11).monospacedDigit())
+                    .foregroundStyle(isActive ? theme.accentText : theme.text3)
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 25)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(isActive ? theme.bgSelected : (isHovered ? theme.bgHover : Color.clear))
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .help(helpText)
+        .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 }

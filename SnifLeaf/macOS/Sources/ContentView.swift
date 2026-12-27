@@ -29,7 +29,7 @@ struct ContentView: View {
                     anomalies: appState.amomaliesInteractor,
                     traffic: appState.trafficSummaryInteractor
                 )
-                .frame(minWidth: 200)
+                .frame(minWidth: 224, idealWidth: 224, maxWidth: 260)
                 .navigationTitle("SnifLeaf")
                 .toolbar {
                     ToolbarItem(placement: .navigation) {
@@ -80,6 +80,7 @@ struct ContentView: View {
             }
         }
         .toolbarBackground(theme.bgWindow, for: .windowToolbar)
+        .tint(theme.accent)
         .onAppear {
             proxyConsole.attach(to: appState.proxyManager)
             appState.startup()
@@ -114,7 +115,10 @@ struct ContentView: View {
     private func destinationView(for tab: SidebarTab) -> some View {
         switch tab {
         case .liveLogs:
-            LogListView()
+            LogListView(
+                onOpenAppCapture: { selectedTab = .appCapture },
+                onOpenProxyControl: { selectedTab = .proxyControl }
+            )
                 .environmentObject(appState.logListInteractor)
         case .appCapture:
             AppCaptureView()
@@ -142,13 +146,15 @@ struct ContentView: View {
                 }
             )
         case .benchmarks:
-            BenchmarkView()
-                .tabItem { Label("Benchmarks", systemImage: "chart.bar.fill") }
+            BenchmarkView(
+                onOpenAppCapture: { selectedTab = .appCapture },
+                onOpenProxyControl: { selectedTab = .proxyControl }
+            )
         case .anomalies:
             AnomalyView()
                 .environmentObject(appState.amomaliesInteractor)
         case .proxyControl:
-            ProxyControlView()
+            ProxyControlView(onOpenAppCapture: { selectedTab = .appCapture })
                 .environmentObject(appState.proxyManager)
                 .environmentObject(proxyConsole)
         case .settings:

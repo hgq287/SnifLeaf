@@ -75,13 +75,11 @@ struct RequestDiffView: View {
                 let diff = RequestDiffEngine.compare(left: left, right: right)
                 metricsSummary(diff)
 
-                Picker("Section", selection: $section) {
-                    ForEach(DiffSection.allCases) { tab in
-                        Text(tab.rawValue).tag(tab)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                InspectorSegmented(
+                    items: DiffSection.allCases.map { .init(option: $0, title: $0.rawValue) },
+                    selection: $section,
+                    accessibilityLabel: "Diff section"
+                )
 
                 Group {
                     switch section {

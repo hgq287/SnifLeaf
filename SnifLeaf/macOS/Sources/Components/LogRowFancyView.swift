@@ -10,6 +10,7 @@ import SnifLeafDomain
 
 struct LogRowFancyView: View {
     let log: SnifLeafDomain.LogEntry
+    @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
@@ -69,12 +70,12 @@ struct LogRowFancyView: View {
                 Text(formatBytes(log.requestSize))
                     .font(.caption2)
                     .padding(.horizontal, 4)
-                    .background(Color.blue.opacity(0.2))
+                    .background(theme.info.opacity(0.18))
                     .cornerRadius(3)
                 Text(formatBytes(log.responseSize))
                     .font(.caption2)
                     .padding(.horizontal, 4)
-                    .background(Color.purple.opacity(0.2))
+                    .background(theme.server.opacity(0.18))
                     .cornerRadius(3)
             }
             .frame(width: 100, alignment: .trailing)
@@ -85,11 +86,11 @@ struct LogRowFancyView: View {
 
     private func methodColor(for method: String) -> Color {
         switch method.uppercased() {
-        case "GET": return .blue
-        case "POST": return .green
-        case "PUT": return .orange
-        case "DELETE": return .red
-        default: return .gray
+        case "GET": return theme.mGet
+        case "POST": return theme.mPost
+        case "PUT": return theme.mPut
+        case "DELETE": return theme.mDelete
+        default: return theme.mOther
         }
     }
 

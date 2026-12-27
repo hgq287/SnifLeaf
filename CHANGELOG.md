@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Shared Rust core crate (`snifleaf-core`) implementing the canonical log model, URL category rules engine, secret scanner and redaction engine, GRDB-compatible SQLite storage layer, and panic-safe C ABI (`snifleaf_core.h`), wired into macOS via the new `SnifLeafRustCore` Swift framework (`RustTrafficEngine`, `RustLogStore`) and `Scripts/build-rust-core.sh`.
 - Bundled JSON rule catalogs in `Resources/Rules/` (`category-rules.json`, `app-presets.json`, `secret-rules.json`) with optional user overrides in `~/Library/Application Support/SnifLeaf/` and automated regex/example validation tests.
 - Pre-storage secret scanning and redaction (`SecretScanner`, `SecretRedactionPolicy`) enabled by default under Settings > Privacy, plus an additive SQLite migration (`addSecretFindingsToLogEntries`), a Secrets filter chip, and a Secret Findings card in the inspector.
 - AI Agent Monitor view (`AgentMonitorView`, `AgentMonitorAnalyzer`, `AllowedHostsPolicy`) tracking Claude Code, Codex, and Cursor hosts, per-app allowed host management, and heuristic secret leak or large unknown-host upload warnings.

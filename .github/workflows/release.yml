@@ -27,6 +27,14 @@ jobs:
           echo "version=$TAG_NAME" >> "$GITHUB_OUTPUT"
           echo "Tag version: $TAG_NAME"
 
+      - name: Test and build snifleaf-core Rust library
+        run: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustc --version
+          cargo --version
+          (cd snifleaf-core && cargo test --locked)
+          ./Scripts/build-rust-core.sh --release --universal
+
       - name: Build and Archive
         run: |
           xcodebuild archive \

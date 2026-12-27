@@ -9,7 +9,9 @@
 /* Begin PBXBuildFile section */
 		00590CB26AAD636E0360E030 /* SnifLeafDomain.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 3F698AFAF426D0FDF2C6C3DD /* SnifLeafDomain.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		0316830D7858D2CE7A23F0D5 /* AnomalyPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7719D74749CD184EC3DF0907 /* AnomalyPresentationTests.swift */; };
+		05BD55FA85016A837DD30436 /* RustLogStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FD81130D22CFDFAFAE0409B /* RustLogStore.swift */; };
 		07B545ACF70F8DF2BAD97976 /* CodeDisplayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4192F343970B88D3D09753B6 /* CodeDisplayView.swift */; };
+		07CFA75713958A5840638A14 /* SnifLeafRustCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 8E0F8233D5C27F843198148E /* SnifLeafRustCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		08076691FE6180502A4DA154 /* APICredentials.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08B4BFFDCF121FD8894DD483 /* APICredentials.swift */; };
 		09071E9AB376525515FDBD4D /* SnifLeafDomain.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 3F698AFAF426D0FDF2C6C3DD /* SnifLeafDomain.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		09B0A904776FB7F83899FA90 /* SettingsPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 837001400E504BE51265B4A1 /* SettingsPresentation.swift */; };
@@ -48,6 +50,7 @@
 		37E7AA2911281C1867CFB974 /* TrafficCategorizationPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA37CA48F04F3EE704E957F1 /* TrafficCategorizationPolicy.swift */; };
 		3859153D48B8A70DED73F316 /* LogFilterChipsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9C96B44C05DE428B96A767B /* LogFilterChipsView.swift */; };
 		38D8AA35DD5DF10CD77CD880 /* secret-rules.json in Resources */ = {isa = PBXBuildFile; fileRef = 68E26FAE828F7535F3AE1F99 /* secret-rules.json */; };
+		39D86C1672AFC5AE2A5B8701 /* SnifLeafRustCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8E0F8233D5C27F843198148E /* SnifLeafRustCore.framework */; };
 		3B8692EE67FC93B88D8D5607 /* SnifLeafApplication.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 836265BB88049F3F3B524957 /* SnifLeafApplication.framework */; };
 		3BF6801E607DE31A4339B6A7 /* SessionArchiveService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A4DEB01FBE4008A21D811CA /* SessionArchiveService.swift */; };
 		3C4EA10397094841C336367C /* BenchmarkRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78B52670671212A26B5E17DE /* BenchmarkRepository.swift */; };
@@ -56,6 +59,7 @@
 		3D9225B2C8FD1F34246BA264 /* ReplayRequestSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2CFBD1E8B5FF383B0268E26 /* ReplayRequestSheet.swift */; };
 		3E6A7E51C7F1C8B3D40F3DA7 /* LatencySample.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F44E007C4D6D0CEB2FB6C70 /* LatencySample.swift */; };
 		3F01D213E61A6F2B36975FA1 /* TrafficCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A574BF1AEA986054BD4E16E3 /* TrafficCategory.swift */; };
+		408BB9B43C63A1806F407B10 /* RustLogStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F88AA8B3A9B3FD2343FB045 /* RustLogStoreTests.swift */; };
 		40A05DF911881A17CAE3CE3F /* SnifLeafApplication.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 836265BB88049F3F3B524957 /* SnifLeafApplication.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		4570BF1241E243CF69D771BA /* ProxyControlCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EA256E35F036533BF3199F9 /* ProxyControlCards.swift */; };
 		4814D4AA35F193245C66B5CA /* StatusBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82EE975C1036A90879702932 /* StatusBarView.swift */; };
@@ -70,6 +74,7 @@
 		4F862A147F0C29D1323DAD61 /* SettingsPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 837001400E504BE51265B4A1 /* SettingsPresentation.swift */; };
 		4FA21684DDE6EC141F92CB8B /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = AC2DC493C2BFBC0809EDCC4B /* GRDB */; };
 		5044B737608BEBA65571EDB9 /* RunningAppDiscovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5182AA6187AFD1A625A3CB0A /* RunningAppDiscovery.swift */; };
+		50D25449F4CAD1460F886ACB /* RustWireModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 511348F2DB51E43C1BEA570E /* RustWireModels.swift */; };
 		5156942968FCBB35470F8F21 /* LogListBodyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B76C29A18A3AF4FF19FC41F /* LogListBodyView.swift */; };
 		5537C437160033292DD875B3 /* DebugLiveLogFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF8D1A8788C7F22722CB6322 /* DebugLiveLogFeed.swift */; };
 		556864DDAB6F2A2550EE5DDC /* InspectorLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD924C7D9ABBCCE9578BBB91 /* InspectorLogicTests.swift */; };
@@ -79,9 +84,11 @@
 		59575950493B373B8ACF18FB /* SecretRuleCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34C77BA98588AA79532C2DF7 /* SecretRuleCatalog.swift */; };
 		5ADFC8ABDB1982EFD4E87298 /* InspectorFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFF8102769F30EBD0A89AA6B /* InspectorFormatting.swift */; };
 		5B06DD923CE0850A36B88DF8 /* LogListKeyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B15E194BA746A96F9EE2D648 /* LogListKeyboard.swift */; };
+		5D9B7C74E9E728B0A3271FB4 /* SnifLeafRustCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 8E0F8233D5C27F843198148E /* SnifLeafRustCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		5F454CC894CD8C4370B36C2D /* ProxyConsoleLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EA13FFAF2C2096D74273E45 /* ProxyConsoleLog.swift */; };
 		602E429C437DC390F6C890F7 /* CaptureMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA12A87407404856B23D462E /* CaptureMode.swift */; };
 		60503B7D245F8A12ECEE1C41 /* SettingsPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E38A411343377CDC2327AC9 /* SettingsPresentationTests.swift */; };
+		6148D7F9C23FB6BA44CF88CC /* RustCoreError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4767CE938E26B299A5A26A24 /* RustCoreError.swift */; };
 		6515024331082F22F55EC5A0 /* LogEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DD9F4CDF7BD82FA4A92B424 /* LogEntry.swift */; };
 		65E00C28AD39A66C2A2ABD2E /* Stage3And4SharedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76C94ED5807F6803EC96DEE7 /* Stage3And4SharedTests.swift */; };
 		66A6894F158DD8DA75F3D312 /* Shared.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FF5D5D9AF2FA040C6B20449D /* Shared.framework */; };
@@ -95,12 +102,18 @@
 		6FC5342F7C3E2C2EB2EDF273 /* AgentMonitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97CCB79661F11DC34FA23886 /* AgentMonitorView.swift */; };
 		71F5A99F2FA2D3B50AD16AE9 /* CategorizeAndStoreLogUseCaseImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = D97F54C5908F3B9E72F0A83E /* CategorizeAndStoreLogUseCaseImpl.swift */; };
 		72C0DA639A11D0AB7F68EC3C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DFCAA3D396B4C8ACBAFA129 /* SettingsView.swift */; };
+		730641566E294E844EEDEB0A /* SnifLeafDomain.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3F698AFAF426D0FDF2C6C3DD /* SnifLeafDomain.framework */; };
+		732B87E9056444D30A3659AF /* SnifLeafRustCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8E0F8233D5C27F843198148E /* SnifLeafRustCore.framework */; };
 		7374B28E200B20C8D6F27038 /* ProxyConsoleLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E611CC8BDE2E7B2BDA4B04F4 /* ProxyConsoleLogTests.swift */; };
 		74A38362564A1BB6FE709439 /* Shared.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FF5D5D9AF2FA040C6B20449D /* Shared.framework */; };
+		7507E8795A6C3A0F9AA14A09 /* RustEngineIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E60ABF5ACAFE236257EBB654 /* RustEngineIntegrationTests.swift */; };
+		7859989360BD5F2EBF27C459 /* SnifLeafRustCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8E0F8233D5C27F843198148E /* SnifLeafRustCore.framework */; };
 		790B74FA794C43C1DCDF4196 /* category-rules.json in Resources */ = {isa = PBXBuildFile; fileRef = C279F438DDC22DA1C4D043A1 /* category-rules.json */; };
+		7A520740B6162E75CC5BD452 /* RustTrafficEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB69B0AA38CEC3510E7A0A2B /* RustTrafficEngine.swift */; };
 		7AEEB20FA87E0AF1A8D12831 /* SnifLeafDomain.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 3F698AFAF426D0FDF2C6C3DD /* SnifLeafDomain.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		7D3760A3ADDC91062A2D4E8D /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8BA68911699B9BB0495BBA5 /* ContentView.swift */; };
 		7E7E936D4E39D868BE38FEB4 /* SecretScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9B60568940C99DBAF7A0F1A /* SecretScanner.swift */; };
+		7E926B17A96849D7D69293C6 /* SnifLeafRustCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 8E0F8233D5C27F843198148E /* SnifLeafRustCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		7FB5ED9F4467962CB4AE60CC /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43055468861CBD8137004619 /* Theme.swift */; };
 		80ADB3CC2B8BAFF151EC486A /* SnifLeafDomainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C42CA81F1F75631157B4723C /* SnifLeafDomainTests.swift */; };
 		81406EDA41759A06D5CEF4F6 /* InspectorBody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51CD432F46A768A2E1B33563 /* InspectorBody.swift */; };
@@ -130,6 +143,7 @@
 		9F8F7FDC68FF3FBDAD03E469 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 90D3E8DB852049383161BE2E /* Assets.xcassets */; };
 		A052FDC4740CB2727B541CCE /* DomainTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18856A9E9AF8D6FACE8EBB21 /* DomainTypes.swift */; };
 		A182877C74E6875A6CDF3D95 /* BenchmarkPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D44C7C72AA3080E22B758B6C /* BenchmarkPresentationTests.swift */; };
+		A2D90792FFAF3E49E0F7C90D /* SnifLeafRustCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 8E0F8233D5C27F843198148E /* SnifLeafRustCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		A343742005EEDA76B20E027D /* SharedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EC8A45232C7AA6395F27A63 /* SharedTests.swift */; };
 		A3496736D3AD241342BFD5E1 /* FetchBenchmarksUseCaseImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22D008430615F538CEC4D153 /* FetchBenchmarksUseCaseImpl.swift */; };
 		A82EC19F05CA6C1E216E39D1 /* Appearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = A003C84F77283733AD0D1353 /* Appearance.swift */; };
@@ -194,14 +208,17 @@
 		F07DF71B300CBC984312AA77 /* HARFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C6DD5306D2E70B70354EBB1 /* HARFormatter.swift */; };
 		F0E1FCCBACF5FC519AC63DBF /* INetworkingFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AB16C0EDE1B3A55B70B7B5D /* INetworkingFactory.swift */; };
 		F1AEA6BCA5D1DE8089C9A1E0 /* IHTTPManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E1A22158281CB859F67816 /* IHTTPManager.swift */; };
+		F1C44427E5A8D27188F75EE5 /* SnifLeafRustCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8E0F8233D5C27F843198148E /* SnifLeafRustCore.framework */; };
 		F214B0CA5700BEFCE8FB060A /* SnifLeafDomain.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3F698AFAF426D0FDF2C6C3DD /* SnifLeafDomain.framework */; };
 		F2322B4A3D878D41496796EC /* NewRequestsBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1FC5D28A7D6A67DFB8A19FC /* NewRequestsBanner.swift */; };
 		F4BDDE748E053CFD54772123 /* LogTableViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FD3C2D5B7137BEC4BD8BC33 /* LogTableViews.swift */; };
 		F5E4F07DA6BADB3628D7E36C /* TitleBarViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C14D025855BC2E8DB9D7CE8F /* TitleBarViews.swift */; };
 		F6FD1D03E6718E1E748DF62D /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EC9E3F986CF841F18C9F8D8 /* ContentView.swift */; };
 		F8D9865E606C121DB7CE34F7 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E288351F15D8164CA9ACAB31 /* SidebarView.swift */; };
+		F8FD1BA904ABC30B8BA92404 /* SnifLeafRustCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8E0F8233D5C27F843198148E /* SnifLeafRustCore.framework */; };
 		F94AA407B2659D4286B4CF00 /* Shared.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = FF5D5D9AF2FA040C6B20449D /* Shared.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		F97FE4C98F6D2C0E5E202A42 /* JSONDisplayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 059A84067127B7287FB289D6 /* JSONDisplayView.swift */; };
+		F9FB29757445971FD3CE8481 /* SnifLeafRustCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8E0F8233D5C27F843198148E /* SnifLeafRustCore.framework */; };
 		FB07B562D7154BBEEEA62AAA /* FetchBenchmarksUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73C4BAF5BEDFA387F3D808BD /* FetchBenchmarksUseCase.swift */; };
 		FB70B2EF2B93E931FBE1ECDF /* EndpointAnomalyDetector.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = A46DA9692F7BB36DC7AD1A9F /* EndpointAnomalyDetector.mlpackage */; };
 		FBBE61CE3DE11D1997CD3F71 /* SnifLeafCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 77F7FDD6A62A5247DE92CD33 /* SnifLeafCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -253,6 +270,34 @@
 			proxyType = 1;
 			remoteGlobalIDString = 77BB527F2FF8338B11102D86;
 			remoteInfo = SnifLeafApplication;
+		};
+		561913E7376A09C078A051CC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3E636D91F21B1EFBE41B889E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B0981F8C8D6914610B048CEE;
+			remoteInfo = SnifLeafRustCore;
+		};
+		581649F62CCDFA9617350722 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3E636D91F21B1EFBE41B889E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 792F9E43561521531EA20270;
+			remoteInfo = SnifLeafDomain;
+		};
+		5B802D7D18819A543B649803 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3E636D91F21B1EFBE41B889E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B0981F8C8D6914610B048CEE;
+			remoteInfo = SnifLeafRustCore;
+		};
+		7C967067483463CEB4AA99E8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3E636D91F21B1EFBE41B889E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B0981F8C8D6914610B048CEE;
+			remoteInfo = SnifLeafRustCore;
 		};
 		7D003C1D4AA0804634B321EF /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -324,6 +369,20 @@
 			remoteGlobalIDString = 77BB527F2FF8338B11102D86;
 			remoteInfo = SnifLeafApplication;
 		};
+		DE56B20A3B3DD0B678218158 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3E636D91F21B1EFBE41B889E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B0981F8C8D6914610B048CEE;
+			remoteInfo = SnifLeafRustCore;
+		};
+		DFC7ECB0151F82ACECC37484 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3E636D91F21B1EFBE41B889E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B0981F8C8D6914610B048CEE;
+			remoteInfo = SnifLeafRustCore;
+		};
 		E4413CEC7D5C4686D114C4B7 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 3E636D91F21B1EFBE41B889E /* Project object */;
@@ -345,6 +404,13 @@
 			remoteGlobalIDString = 792F9E43561521531EA20270;
 			remoteInfo = SnifLeafDomain;
 		};
+		F9963DDB6D24D942FF5B6F9A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3E636D91F21B1EFBE41B889E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B0981F8C8D6914610B048CEE;
+			remoteInfo = SnifLeafRustCore;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -355,6 +421,7 @@
 			dstSubfolderSpec = 10;
 			files = (
 				00590CB26AAD636E0360E030 /* SnifLeafDomain.framework in Embed Frameworks */,
+				7E926B17A96849D7D69293C6 /* SnifLeafRustCore.framework in Embed Frameworks */,
 				40A05DF911881A17CAE3CE3F /* SnifLeafApplication.framework in Embed Frameworks */,
 				48997E31A00F24D3987F2EC1 /* SnifLeafCore.framework in Embed Frameworks */,
 				F94AA407B2659D4286B4CF00 /* Shared.framework in Embed Frameworks */,
@@ -380,6 +447,7 @@
 			dstSubfolderSpec = 10;
 			files = (
 				26CFBA17A4295094E9273206 /* SnifLeafApplication.framework in Embed Frameworks */,
+				5D9B7C74E9E728B0A3271FB4 /* SnifLeafRustCore.framework in Embed Frameworks */,
 				94B978A4ECF0D9F3B9FED506 /* SnifLeafDomain.framework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
@@ -405,6 +473,7 @@
 			files = (
 				4E9B80AE2329D786E70AA992 /* Shared.framework in Embed Frameworks */,
 				FBBE61CE3DE11D1997CD3F71 /* SnifLeafCore.framework in Embed Frameworks */,
+				A2D90792FFAF3E49E0F7C90D /* SnifLeafRustCore.framework in Embed Frameworks */,
 				9383C42E860D171D1CF08DE3 /* SnifLeafApplication.framework in Embed Frameworks */,
 				FBEA7E180CABE1428481BC94 /* SnifLeafDomain.framework in Embed Frameworks */,
 			);
@@ -418,6 +487,7 @@
 			dstSubfolderSpec = 10;
 			files = (
 				0BC0CA58497582AD8F2656DE /* SnifLeafCore.framework in Embed Frameworks */,
+				07CFA75713958A5840638A14 /* SnifLeafRustCore.framework in Embed Frameworks */,
 				1547B99D1C1D0E20372CAA4B /* SnifLeafDomain.framework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
@@ -447,6 +517,7 @@
 		1EC8A45232C7AA6395F27A63 /* SharedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedTests.swift; sourceTree = "<group>"; };
 		1EC9E3F986CF841F18C9F8D8 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		1F28CE6CECD5BD982B5DE1DE /* SnifLeaf-iOS-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "SnifLeaf-iOS-Debug.xcconfig"; sourceTree = "<group>"; };
+		1FD81130D22CFDFAFAE0409B /* RustLogStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RustLogStore.swift; sourceTree = "<group>"; };
 		212B36870483B04F7DF256DC /* LogListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogListView.swift; sourceTree = "<group>"; };
 		22D008430615F538CEC4D153 /* FetchBenchmarksUseCaseImpl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FetchBenchmarksUseCaseImpl.swift; sourceTree = "<group>"; };
 		233D111C10F71F5855F9263E /* SnifLeafApplicationTests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = SnifLeafApplicationTests.xcconfig; sourceTree = "<group>"; };
@@ -470,11 +541,13 @@
 		4192F343970B88D3D09753B6 /* CodeDisplayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeDisplayView.swift; sourceTree = "<group>"; };
 		43055468861CBD8137004619 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		4696EB3B747D7EA9363C22C5 /* snifleaf_inspector.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = snifleaf_inspector.py; sourceTree = "<group>"; };
+		4767CE938E26B299A5A26A24 /* RustCoreError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RustCoreError.swift; sourceTree = "<group>"; };
 		488B25AFBD1ACA0C04581660 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4A7D0418BE07829203386EC2 /* APICredentialsComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APICredentialsComponents.swift; sourceTree = "<group>"; };
 		4DED40FD78C2311EC863E53C /* RuleCatalogAndStage5Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleCatalogAndStage5Tests.swift; sourceTree = "<group>"; };
 		4E3F6A56E166C70E2CD62C13 /* LogListInteractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogListInteractor.swift; sourceTree = "<group>"; };
 		4F9AC01E6101D6B35AB4CCE3 /* InspectorSectionViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorSectionViews.swift; sourceTree = "<group>"; };
+		511348F2DB51E43C1BEA570E /* RustWireModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RustWireModels.swift; sourceTree = "<group>"; };
 		5182AA6187AFD1A625A3CB0A /* RunningAppDiscovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunningAppDiscovery.swift; sourceTree = "<group>"; };
 		51CD432F46A768A2E1B33563 /* InspectorBody.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorBody.swift; sourceTree = "<group>"; };
 		53B33FCACD05D164B8BD8623 /* SecretFinding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecretFinding.swift; sourceTree = "<group>"; };
@@ -515,6 +588,7 @@
 		789DAEFE1B384370481660EE /* DebugAnomalySamples.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugAnomalySamples.swift; sourceTree = "<group>"; };
 		78B52670671212A26B5E17DE /* BenchmarkRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BenchmarkRepository.swift; sourceTree = "<group>"; };
 		7EF217A39F3FE2B08493DFA5 /* APIConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIConfig.swift; sourceTree = "<group>"; };
+		7F88AA8B3A9B3FD2343FB045 /* RustLogStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RustLogStoreTests.swift; sourceTree = "<group>"; };
 		82EE975C1036A90879702932 /* StatusBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarView.swift; sourceTree = "<group>"; };
 		836265BB88049F3F3B524957 /* SnifLeafApplication.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = SnifLeafApplication.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		837001400E504BE51265B4A1 /* SettingsPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPresentation.swift; sourceTree = "<group>"; };
@@ -527,9 +601,11 @@
 		8AB16C0EDE1B3A55B70B7B5D /* INetworkingFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = INetworkingFactory.swift; sourceTree = "<group>"; };
 		8B7B9D6C4BB78DAB28D28103 /* AgentMonitorInteractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentMonitorInteractor.swift; sourceTree = "<group>"; };
 		8BC92414CBDC63BEFF2C199F /* LogFilterSQL.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogFilterSQL.swift; sourceTree = "<group>"; };
+		8E0F8233D5C27F843198148E /* SnifLeafRustCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = SnifLeafRustCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		90D3E8DB852049383161BE2E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		91A7E3B4D82F27D769D5D60C /* Stage4And5DatabaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stage4And5DatabaseTests.swift; sourceTree = "<group>"; };
 		9678CA872CD1B67B6470B92E /* CategorizeAndStoreLogUseCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategorizeAndStoreLogUseCase.swift; sourceTree = "<group>"; };
+		976FB6F1833836682B8BF96F /* SnifLeafRustCore-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "SnifLeafRustCore-Release.xcconfig"; sourceTree = "<group>"; };
 		97CCB79661F11DC34FA23886 /* AgentMonitorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentMonitorView.swift; sourceTree = "<group>"; };
 		9825CD601110C306F1ECA80A /* SnifLeafCoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnifLeafCoreTests.swift; sourceTree = "<group>"; };
 		98DBC9D9D96A88900115BCA7 /* Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Extensions.swift; sourceTree = "<group>"; };
@@ -562,6 +638,7 @@
 		B9235078B924481215F60293 /* LogFilterSQLTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogFilterSQLTests.swift; sourceTree = "<group>"; };
 		BB099EFA763E394B49896F18 /* LogListCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogListCommands.swift; sourceTree = "<group>"; };
 		BD924C7D9ABBCCE9578BBB91 /* InspectorLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorLogicTests.swift; sourceTree = "<group>"; };
+		BD928F69E4F028731C0423EC /* SnifLeafRustCore-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "SnifLeafRustCore-Debug.xcconfig"; sourceTree = "<group>"; };
 		BE84612F17E3F74C54B6C2B0 /* AlamofireManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlamofireManager.swift; sourceTree = "<group>"; };
 		C0133403FFABD67FA55E939C /* SnifLeafApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnifLeafApp.swift; sourceTree = "<group>"; };
 		C12D2B9829C3D025389D384F /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
@@ -588,11 +665,13 @@
 		E288351F15D8164CA9ACAB31 /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
 		E2ABE052CE379F9CDA516977 /* InspectorState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorState.swift; sourceTree = "<group>"; };
 		E51925A276B112A48FC8C903 /* CyberLeafXApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CyberLeafXApp.swift; sourceTree = "<group>"; };
+		E60ABF5ACAFE236257EBB654 /* RustEngineIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RustEngineIntegrationTests.swift; sourceTree = "<group>"; };
 		E611CC8BDE2E7B2BDA4B04F4 /* ProxyConsoleLogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyConsoleLogTests.swift; sourceTree = "<group>"; };
 		E8BA68911699B9BB0495BBA5 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		EA020C0E728926AAB54FA375 /* LogQueryFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogQueryFilter.swift; sourceTree = "<group>"; };
 		EA37CA48F04F3EE704E957F1 /* TrafficCategorizationPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrafficCategorizationPolicy.swift; sourceTree = "<group>"; };
 		EAA5C2A5D53807D4F8B4A231 /* ExportLogsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportLogsSheet.swift; sourceTree = "<group>"; };
+		EB69B0AA38CEC3510E7A0A2B /* RustTrafficEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RustTrafficEngine.swift; sourceTree = "<group>"; };
 		EC846B7A9B178A67216F9754 /* SnifLeafCoreTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SnifLeafCoreTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		EDA7037C334E74808F627B37 /* LogExportFormatterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogExportFormatterTests.swift; sourceTree = "<group>"; };
 		EF8D1A8788C7F22722CB6322 /* DebugLiveLogFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugLiveLogFeed.swift; sourceTree = "<group>"; };
@@ -632,6 +711,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F214B0CA5700BEFCE8FB060A /* SnifLeafDomain.framework in Frameworks */,
+				F1C44427E5A8D27188F75EE5 /* SnifLeafRustCore.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -640,6 +720,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B2FB74E518CAB59461D5B72B /* SnifLeafDomain.framework in Frameworks */,
+				732B87E9056444D30A3659AF /* SnifLeafRustCore.framework in Frameworks */,
 				E69A576AA776A7134E7E269D /* Alamofire in Frameworks */,
 				4FA21684DDE6EC141F92CB8B /* GRDB in Frameworks */,
 			);
@@ -650,6 +731,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AF24A0ACD2B5B32268CA52AE /* SnifLeafCore.framework in Frameworks */,
+				39D86C1672AFC5AE2A5B8701 /* SnifLeafRustCore.framework in Frameworks */,
 				67B1B53806FD4A12B743B7D8 /* SnifLeafDomain.framework in Frameworks */,
 				496D93C675F33A9162380FA7 /* GRDB in Frameworks */,
 			);
@@ -668,6 +750,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				3B8692EE67FC93B88D8D5607 /* SnifLeafApplication.framework in Frameworks */,
+				F9FB29757445971FD3CE8481 /* SnifLeafRustCore.framework in Frameworks */,
 				B9A4BB6B95B291935BCE7C24 /* SnifLeafDomain.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -677,9 +760,18 @@
 			buildActionMask = 2147483647;
 			files = (
 				49C7C3F832209FA7C42AB57E /* SnifLeafDomain.framework in Frameworks */,
+				7859989360BD5F2EBF27C459 /* SnifLeafRustCore.framework in Frameworks */,
 				8C80AB78015855D4A11460A3 /* SnifLeafApplication.framework in Frameworks */,
 				6BA49F0C4CF5DEA68380E973 /* SnifLeafCore.framework in Frameworks */,
 				CEC5F5C7493264AF5F02B51F /* Shared.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FB342932A79CCAEE951F8FCD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				730641566E294E844EEDEB0A /* SnifLeafDomain.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -689,6 +781,7 @@
 			files = (
 				74A38362564A1BB6FE709439 /* Shared.framework in Frameworks */,
 				9C94481DB781A9A1C9280571 /* SnifLeafCore.framework in Frameworks */,
+				F8FD1BA904ABC30B8BA92404 /* SnifLeafRustCore.framework in Frameworks */,
 				2D2792D3691C5AD7AFA2027B /* SnifLeafApplication.framework in Frameworks */,
 				CDC6AAF8FD62ABA315D22B8B /* SnifLeafDomain.framework in Frameworks */,
 			);
@@ -755,6 +848,7 @@
 			isa = PBXGroup;
 			children = (
 				4DED40FD78C2311EC863E53C /* RuleCatalogAndStage5Tests.swift */,
+				E60ABF5ACAFE236257EBB654 /* RustEngineIntegrationTests.swift */,
 				6AE400CEA1D3CAD740DC8DCA /* SnifLeafApplicationTests.swift */,
 			);
 			path = SnifLeafApplicationTests;
@@ -895,6 +989,17 @@
 			path = ProxyControl;
 			sourceTree = "<group>";
 		};
+		40A968D76F2D4BC7B1150B4D /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				4767CE938E26B299A5A26A24 /* RustCoreError.swift */,
+				1FD81130D22CFDFAFAE0409B /* RustLogStore.swift */,
+				EB69B0AA38CEC3510E7A0A2B /* RustTrafficEngine.swift */,
+				511348F2DB51E43C1BEA570E /* RustWireModels.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
 		4C317DBE93292243BC32B097 /* UI */ = {
 			isa = PBXGroup;
 			children = (
@@ -962,6 +1067,7 @@
 				FCC5E2698352B2F2DB8BF308 /* BenchmarkServiceTests.swift */,
 				B8B04AE484BF830318308F41 /* GRDBManagerTests.swift */,
 				B9235078B924481215F60293 /* LogFilterSQLTests.swift */,
+				7F88AA8B3A9B3FD2343FB045 /* RustLogStoreTests.swift */,
 				9825CD601110C306F1ECA80A /* SnifLeafCoreTests.swift */,
 				91A7E3B4D82F27D769D5D60C /* Stage4And5DatabaseTests.swift */,
 			);
@@ -1027,6 +1133,7 @@
 				6200E30DB63841DBC334C5C5 /* SnifLeafApplication */,
 				3541B6ADC88419C0AE2C2B0F /* SnifLeafCore */,
 				CB7A4FCDFDA6BA0839C5DD85 /* SnifLeafDomain */,
+				7DDF2CFA60AAC392CEE037B4 /* SnifLeafRustCore */,
 				A235E3CAA172158A71109A5B /* Tests */,
 				BBC13B425B6FF89BE194D4D0 /* Vendors */,
 				7AA2A425B8C6EFE7ABBC662D /* Products */,
@@ -1080,6 +1187,8 @@
 				6329444752C49C4EFD040B90 /* SnifLeafDomain-Debug.xcconfig */,
 				638DCD3CC865CDF352A48D65 /* SnifLeafDomain-Release.xcconfig */,
 				A77B962CAA8599475B875E5F /* SnifLeafDomainTests.xcconfig */,
+				BD928F69E4F028731C0423EC /* SnifLeafRustCore-Debug.xcconfig */,
+				976FB6F1833836682B8BF96F /* SnifLeafRustCore-Release.xcconfig */,
 			);
 			path = configs;
 			sourceTree = "<group>";
@@ -1099,8 +1208,17 @@
 				EC846B7A9B178A67216F9754 /* SnifLeafCoreTests.xctest */,
 				3F698AFAF426D0FDF2C6C3DD /* SnifLeafDomain.framework */,
 				878158A46104017FEA64C137 /* SnifLeafDomainTests.xctest */,
+				8E0F8233D5C27F843198148E /* SnifLeafRustCore.framework */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		7DDF2CFA60AAC392CEE037B4 /* SnifLeafRustCore */ = {
+			isa = PBXGroup;
+			children = (
+				40A968D76F2D4BC7B1150B4D /* Sources */,
+			);
+			path = SnifLeafRustCore;
 			sourceTree = "<group>";
 		};
 		83CACDCF0E642970BD88D871 /* Sources */ = {
@@ -1486,6 +1604,7 @@
 			);
 			dependencies = (
 				E841EEDA523267F442A54496 /* PBXTargetDependency */,
+				D98D15140F446D3449D5BF94 /* PBXTargetDependency */,
 				0CD6B792100B889F62C6D94C /* PBXTargetDependency */,
 				C5D9BEFE0E3D60156217AB1E /* PBXTargetDependency */,
 				7A13A75FC9EA5901BAD99BC5 /* PBXTargetDependency */,
@@ -1511,6 +1630,7 @@
 			dependencies = (
 				78C6E3213E2C40D993C4E782 /* PBXTargetDependency */,
 				997F8120E12E3BDCCB6BDCF1 /* PBXTargetDependency */,
+				A7D596A35D54B54DD9A7F2C9 /* PBXTargetDependency */,
 				BD4C4E7DBDF8A91277FAE65F /* PBXTargetDependency */,
 				500659A286E7C7DBA708A270 /* PBXTargetDependency */,
 			);
@@ -1610,6 +1730,7 @@
 			);
 			dependencies = (
 				0FF02216FFF15F04EDBCA8DA /* PBXTargetDependency */,
+				4BF7455241E7137A4595041B /* PBXTargetDependency */,
 			);
 			name = SnifLeafApplication;
 			packageProductDependencies = (
@@ -1647,6 +1768,7 @@
 			);
 			dependencies = (
 				78B4F8D8F1F8F88107C25124 /* PBXTargetDependency */,
+				BC4D1C6B7CDEE1F9662712B9 /* PBXTargetDependency */,
 				103B1E26D4DE3DA44F1FC3BA /* PBXTargetDependency */,
 			);
 			name = SnifLeafCoreTests;
@@ -1669,6 +1791,7 @@
 			);
 			dependencies = (
 				9B9E9617EB8EFF7F4F18C755 /* PBXTargetDependency */,
+				16DFFF4BAD8285A1297F102F /* PBXTargetDependency */,
 				2F6DEB509554B47514A7F622 /* PBXTargetDependency */,
 			);
 			name = SnifLeafApplicationTests;
@@ -1677,6 +1800,26 @@
 			productName = SnifLeafApplicationTests;
 			productReference = 6C909068F81AF414550FAA35 /* SnifLeafApplicationTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		B0981F8C8D6914610B048CEE /* SnifLeafRustCore */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5A293ABA57D003A9A24E7782 /* Build configuration list for PBXNativeTarget "SnifLeafRustCore" */;
+			buildPhases = (
+				8FD91911E09FE970973CCC9F /* Build snifleaf-core Rust Library */,
+				A1969BDE8E7D6302CD40D393 /* Sources */,
+				FB342932A79CCAEE951F8FCD /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				35E517A1D71F90F3808B2CD9 /* PBXTargetDependency */,
+			);
+			name = SnifLeafRustCore;
+			packageProductDependencies = (
+			);
+			productName = SnifLeafRustCore;
+			productReference = 8E0F8233D5C27F843198148E /* SnifLeafRustCore.framework */;
+			productType = "com.apple.product-type.framework";
 		};
 		F2276B664E57CC0A135772C1 /* Shared */ = {
 			isa = PBXNativeTarget;
@@ -1711,6 +1854,7 @@
 			);
 			dependencies = (
 				A13E5B49CACEE78763EBFAE6 /* PBXTargetDependency */,
+				ABC08E5499DB7C99E7FCA705 /* PBXTargetDependency */,
 			);
 			name = SnifLeafCore;
 			packageProductDependencies = (
@@ -1760,6 +1904,7 @@
 				46DC3005F1BE18659533593F /* SnifLeaf-iOS */,
 				3D0A9F2A19BA4A77897604D0 /* SnifLeaf-macOS */,
 				792F9E43561521531EA20270 /* SnifLeafDomain */,
+				B0981F8C8D6914610B048CEE /* SnifLeafRustCore */,
 				77BB527F2FF8338B11102D86 /* SnifLeafApplication */,
 				F2276B664E57CC0A135772C1 /* Shared */,
 				F607616D2158766B57B44116 /* SnifLeafCore */,
@@ -1816,6 +1961,28 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		8FD91911E09FE970973CCC9F /* Build snifleaf-core Rust Library */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build snifleaf-core Rust Library";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/Scripts/build-rust-core.sh\" --if-needed\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		12DFCFB8D4B42BD14C3FD0FC /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -1855,6 +2022,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BD8AF42C48B0D1246A8ADFC5 /* RuleCatalogAndStage5Tests.swift in Sources */,
+				7507E8795A6C3A0F9AA14A09 /* RustEngineIntegrationTests.swift in Sources */,
 				557264F551B7D273B816C683 /* SnifLeafApplicationTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1931,6 +2099,7 @@
 				C9F4AA82ED288A2A9A2B7BF2 /* BenchmarkServiceTests.swift in Sources */,
 				1F28DB0E766F4B99190BCC64 /* GRDBManagerTests.swift in Sources */,
 				B310769349B22CCC724E0F75 /* LogFilterSQLTests.swift in Sources */,
+				408BB9B43C63A1806F407B10 /* RustLogStoreTests.swift in Sources */,
 				D4327E300A9CBCE182F3D6B6 /* SnifLeafCoreTests.swift in Sources */,
 				CD4345429654A6F516610385 /* Stage4And5DatabaseTests.swift in Sources */,
 			);
@@ -2019,6 +2188,17 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1969BDE8E7D6302CD40D393 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6148D7F9C23FB6BA44CF88CC /* RustCoreError.swift in Sources */,
+				05BD55FA85016A837DD30436 /* RustLogStore.swift in Sources */,
+				7A520740B6162E75CC5BD452 /* RustTrafficEngine.swift in Sources */,
+				50D25449F4CAD1460F886ACB /* RustWireModels.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		B308BA8D2BCD7AA2780F70A3 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -2071,10 +2251,25 @@
 			target = 792F9E43561521531EA20270 /* SnifLeafDomain */;
 			targetProxy = D28910E0684F5D158E2B1806 /* PBXContainerItemProxy */;
 		};
+		16DFFF4BAD8285A1297F102F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B0981F8C8D6914610B048CEE /* SnifLeafRustCore */;
+			targetProxy = 561913E7376A09C078A051CC /* PBXContainerItemProxy */;
+		};
 		2F6DEB509554B47514A7F622 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 792F9E43561521531EA20270 /* SnifLeafDomain */;
 			targetProxy = 3899B2C7119A84B3AFE3393E /* PBXContainerItemProxy */;
+		};
+		35E517A1D71F90F3808B2CD9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 792F9E43561521531EA20270 /* SnifLeafDomain */;
+			targetProxy = 581649F62CCDFA9617350722 /* PBXContainerItemProxy */;
+		};
+		4BF7455241E7137A4595041B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B0981F8C8D6914610B048CEE /* SnifLeafRustCore */;
+			targetProxy = DE56B20A3B3DD0B678218158 /* PBXContainerItemProxy */;
 		};
 		500659A286E7C7DBA708A270 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -2131,6 +2326,21 @@
 			target = 792F9E43561521531EA20270 /* SnifLeafDomain */;
 			targetProxy = D628931808E93E3A50544741 /* PBXContainerItemProxy */;
 		};
+		A7D596A35D54B54DD9A7F2C9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B0981F8C8D6914610B048CEE /* SnifLeafRustCore */;
+			targetProxy = 7C967067483463CEB4AA99E8 /* PBXContainerItemProxy */;
+		};
+		ABC08E5499DB7C99E7FCA705 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B0981F8C8D6914610B048CEE /* SnifLeafRustCore */;
+			targetProxy = 5B802D7D18819A543B649803 /* PBXContainerItemProxy */;
+		};
+		BC4D1C6B7CDEE1F9662712B9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B0981F8C8D6914610B048CEE /* SnifLeafRustCore */;
+			targetProxy = F9963DDB6D24D942FF5B6F9A /* PBXContainerItemProxy */;
+		};
 		BD4C4E7DBDF8A91277FAE65F /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 77BB527F2FF8338B11102D86 /* SnifLeafApplication */;
@@ -2145,6 +2355,11 @@
 			isa = PBXTargetDependency;
 			target = 46DC3005F1BE18659533593F /* SnifLeaf-iOS */;
 			targetProxy = 7D003C1D4AA0804634B321EF /* PBXContainerItemProxy */;
+		};
+		D98D15140F446D3449D5BF94 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B0981F8C8D6914610B048CEE /* SnifLeafRustCore */;
+			targetProxy = DFC7ECB0151F82ACECC37484 /* PBXContainerItemProxy */;
 		};
 		E841EEDA523267F442A54496 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -2227,6 +2442,31 @@
 				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Debug;
+		};
+		0EAE64782F9FDEFA921F0A98 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 976FB6F1833836682B8BF96F /* SnifLeafRustCore-Release.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/snifleaf-core/build/macos";
+				OTHER_LDFLAGS = "-lsnifleaf_core";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/snifleaf-core/include";
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Release;
 		};
 		1FAF271626BE891E76759DA7 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -2608,6 +2848,31 @@
 			};
 			name = Debug;
 		};
+		E00DDD29F274E2B84C8284A2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = BD928F69E4F028731C0423EC /* SnifLeafRustCore-Debug.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/snifleaf-core/build/macos";
+				OTHER_LDFLAGS = "-lsnifleaf_core";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/snifleaf-core/include";
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Debug;
+		};
 		EF3F9359A9194B315803B0E9 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = FDB8CA58882615F730620F09 /* SnifLeafApplication-Debug.xcconfig */;
@@ -2726,6 +2991,15 @@
 			buildConfigurations = (
 				96F0D03B036767C2296E9A5E /* Debug */,
 				8C56205B5532A34171232296 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5A293ABA57D003A9A24E7782 /* Build configuration list for PBXNativeTarget "SnifLeafRustCore" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E00DDD29F274E2B84C8284A2 /* Debug */,
+				0EAE64782F9FDEFA921F0A98 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

@@ -57,3 +57,20 @@ Optional user override files in `~/Library/Application Support/SnifLeaf/`:
 - Sensitive header redaction and pre-storage secret redaction are both enabled by default and can be toggled under Settings > Privacy.
 - Replay and Duplicate always open an editable preview sheet (`ReplayRequestSheet`) before sending any request.
 - AI Agent Monitor alerts are heuristic warnings based on regex matches, allowed host lists, and outbound body size thresholds. They can have false positives and false negatives and are not a spyware guarantee.
+
+## 6. Shared Rust Core (`snifleaf-core`) and Cross-Platform C ABI
+
+Stage 6 moves the core data model, URL category rules engine, secret scanner and redaction engine, and SQLite storage layer into a shared Rust crate at `snifleaf-core/`. The macOS app stays 100% native SwiftUI while calling `snifleaf-core` through the `SnifLeafRustCore` Swift framework.
+
+### Crate Modules
+- `snifleaf-core/src/model.rs`: canonical `LogEntry`, `SecretFinding`, `TrafficCategory`, `LogQueryFilter`, `LogPageCursor`, `LogPage`, `LogSummary`, `RetentionPolicy`, and `StoreStats` structs with stable JSON schemas.
+- `snifleaf-core/src/category.rs`: `CategoryEngine` loading `category-rules.json` with optional user override fallback and exact first-match rule evaluation.
+- `snifleaf-core/src/secrets.rs`: `SecretEngine` loading `secret-rules.json` (including lookahead patterns via `fancy-regex`), scanning URLs, query params, headers, and UTF-8 bodies, and redacting matched values before storage while emitting masked `SecretFinding` previews.
+- `snifleaf-core/src/storage.rs`: `SnifLeafStore` backed by bundled SQLite (`rusqlite`) with WAL mode, busy timeout, additive schema migrations compatible with existing GRDB databases, body-omitted list queries, keyset pagination, opt-in body search, undoable delete/restore, and retention cleanup.
+- `snifleaf-core/src/ffi.rs`, `snifleaf-core/include/snifleaf_core.h`, and `snifleaf-core/include/module.modulemap`: C ABI boundary with opaque handles (`SnifLeafEngineHandle`, `SnifLeafStoreHandle`), `catch_unwind` panic guards on every entrypoint, explicit `snifleaf_string_free` and handle free functions, and a uniform `{"ok": true, "data": ...}` / `{"ok": false, "error": "..."}` JSON envelope.
+
+### Native Client Integration
+- **macOS (Swift / SwiftUI):** `Scripts/build-rust-core.sh` compiles `libsnifleaf_core.a` (single-arch or universal `arm64` + `x86_64`). `SnifLeafRustCore` imports `CSnifLeafCore` internally and exposes `RustTrafficEngine` and `RustLogStore`. `TrafficCategorizationPolicy`, `SecretScanner`, and `SecretRedactionPolicy` delegate to `RustTrafficEngine`, and `AppState` uses `RustLogStore` as its primary `LogEntryRepository` and `LogEntryWriter`.
+- **Windows (WinUI 3 / C#):** load `snifleaf_core.dll` (built via `cdylib`) using P/Invoke against `snifleaf_core.h` and marshal UTF-8 JSON strings, freeing each returned pointer with `snifleaf_string_free`.
+- **Linux (GTK 4 / C or Rust):** link `libsnifleaf_core.so` or depend on the `snifleaf-core` `rlib` crate directly.
+- **Mobile viewers (iOS / Android):** link `libsnifleaf_core.a` via an XCFramework on iOS or expose `snifleaf_core.h` through a thin JNI/JNA wrapper on Android to inspect exported or synced SQLite databases with identical filtering and secret rules.

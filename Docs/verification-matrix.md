@@ -14,6 +14,7 @@ Last verified on macOS 26.6.2 (Apple Silicon arm64, Rosetta 2 active, Xcode 27.3
 | Scoped CLI session capture | Verified | `HTTPS_PROXY` with `snifleaf:<label>` credentials tags `processName` and strips `Proxy-Authorization` before forwarding upstream. |
 | Header and secret redaction | Verified | Sensitive headers and secret tokens matching `secret-rules.json` are redacted before SQLite writes, leaving 0 raw secrets in the database. |
 | HAR 1.2 export, Session archive, Diff, Replay | Verified | Covered by unit tests in `SharedTests` and `SnifLeaf-macOSTests`. |
+| Shared Rust core (`snifleaf-core`) and Swift FFI | Verified | `cargo test` passes (12 tests covering models, bundled rules, secret redaction, legacy GRDB DB upgrade, WAL concurrency, and C FFI); macOS app runs categorization, secret redaction, and SQLite storage through `SnifLeafRustCore`. |
 
 ## Not Yet Verified / Known Limits
 

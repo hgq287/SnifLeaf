@@ -23,6 +23,7 @@ SnifLeaf is a native macOS app for looking at HTTP and HTTPS traffic. It runs a 
 
 - macOS 26.0 or newer (`MACOSX_DEPLOYMENT_TARGET = 26.0`).
 - Xcode 26 or newer if you build from source.
+- Rust toolchain (`rustc` and `cargo`, installable via `rustup`) to build the shared `snifleaf-core` library.
 - Rosetta 2 on Apple Silicon Macs (the bundled mitmproxy 12.1.1 binary is Intel x86_64).
 
 ## Build and run
@@ -35,9 +36,11 @@ open SnifLeaf.xcodeproj
 
 Select the `SnifLeaf-macOS` scheme and run it.
 
-To run all unit test suites from the command line:
+To run the shared Rust core tests and all Swift unit test suites from the command line:
 
 ```bash
+(cd snifleaf-core && cargo test)
+./Scripts/build-rust-core.sh --release
 for SCHEME in SnifLeafDomainTests SnifLeafApplicationTests SnifLeafCoreTests SharedTests SnifLeaf-macOSTests; do
   xcodebuild test -project SnifLeaf.xcodeproj -scheme "$SCHEME" -configuration Debug -destination 'platform=macOS'
 done

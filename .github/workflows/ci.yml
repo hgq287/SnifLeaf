@@ -25,6 +25,14 @@ jobs:
           echo ""
           swift --version
 
+      - name: Run Rust core tests and build macOS static library
+        run: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustc --version
+          cargo --version
+          (cd snifleaf-core && cargo test --locked)
+          ./Scripts/build-rust-core.sh --release
+
       - name: Report bundled mitmproxy architectures
         continue-on-error: true
         run: |

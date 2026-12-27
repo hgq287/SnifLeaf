@@ -54,6 +54,7 @@ targets:
     dependencies:
       - target: Shared
       - target: SnifLeafCore
+      - target: SnifLeafRustCore
       - target: SnifLeafApplication
       - target: SnifLeafDomain
     scheme:
@@ -69,6 +70,26 @@ targets:
     configFiles:
       Debug: configs/SnifLeafDomain-Debug.xcconfig
       Release: configs/SnifLeafDomain-Release.xcconfig
+  SnifLeafRustCore:
+    platform: macOS
+    type: framework
+    sources:
+      - SnifLeafRustCore
+    configFiles:
+      Debug: configs/SnifLeafRustCore-Debug.xcconfig
+      Release: configs/SnifLeafRustCore-Release.xcconfig
+    settings:
+      base:
+        SWIFT_INCLUDE_PATHS: "$(SRCROOT)/snifleaf-core/include"
+        LIBRARY_SEARCH_PATHS: "$(SRCROOT)/snifleaf-core/build/macos"
+        OTHER_LDFLAGS: "-lsnifleaf_core"
+    preBuildScripts:
+      - name: Build snifleaf-core Rust Library
+        script: |
+          "$SRCROOT/Scripts/build-rust-core.sh" --if-needed
+        basedOnDependencyAnalysis: false
+    dependencies:
+      - target: SnifLeafDomain
   SnifLeafApplication:
     platform: macOS
     type: framework
@@ -83,6 +104,7 @@ targets:
       Release: configs/SnifLeafApplication-Release.xcconfig
     dependencies:
       - target: SnifLeafDomain
+      - target: SnifLeafRustCore
   Shared:
     platform: macOS
     type: framework
@@ -105,6 +127,7 @@ targets:
       Release: configs/SnifLeafCore-Release.xcconfig
     dependencies:
       - target: SnifLeafDomain
+      - target: SnifLeafRustCore
       - package: Alamofire
       - package: GRDB
 
@@ -133,6 +156,7 @@ targets:
       - path: SnifLeaf/macOS/Sources/Scenes/Settings/UI/SettingsPresentation.swift
     dependencies:
       - target: SnifLeafDomain
+      - target: SnifLeafRustCore
       - target: SnifLeafApplication
       - target: SnifLeafCore
       - target: Shared
@@ -189,6 +213,7 @@ targets:
       - Tests/SnifLeafApplicationTests
     dependencies:
       - target: SnifLeafApplication
+      - target: SnifLeafRustCore
       - target: SnifLeafDomain
     scheme:
       testTargets:
@@ -203,6 +228,7 @@ targets:
       - Tests/SnifLeafCoreTests
     dependencies:
       - target: SnifLeafCore
+      - target: SnifLeafRustCore
       - target: SnifLeafDomain
       - package: GRDB
     scheme:

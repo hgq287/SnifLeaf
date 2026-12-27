@@ -1,0 +1,4 @@
+module CSnifLeafCore {
+    header "snifleaf_core.h"
+    export *
+}

@@ -10,6 +10,7 @@ import SwiftUI
 import AppKit
 import Shared
 import SnifLeafCore
+import SnifLeafRustCore
 import SnifLeafApplication
 import SnifLeafDomain
 import Combine
@@ -38,7 +39,7 @@ public final class AppState: ObservableObject {
     @Published public var isLoadingBenchmarks: Bool = false
     @Published public var benchmarkErrorMessage: String?
 
-    private let logRepository: GRDBLogEntryRepository
+    private let logRepository: any LogEntryRepository
     private var benchmarkInteractor: BenchmarkInteractor!
     private var cancellables = Set<AnyCancellable>()
     #if DEBUG
@@ -46,16 +47,39 @@ public final class AppState: ObservableObject {
     #endif
 
     public init() {
-        let dbManager = GRDBManager.shared
         let dbURL = AppConfig.databaseURL
+        let newLogSubject = PassthroughSubject<SnifLeafDomain.LogEntry, Never>()
+
+        let rustStore: RustLogStore?
+        var rustStoreError: String?
+        do {
+            let opened = try RustLogStore(databaseURL: dbURL)
+            opened.onLogInserted = { newLogSubject.send($0) }
+            rustStore = opened
+        } catch {
+            rustStore = nil
+            rustStoreError = error.localizedDescription
+        }
+
+        // Open GRDB on the same WAL SQLite file so BenchmarkService can query log_entries seamlessly.
+        let dbManager = GRDBManager.shared
         dbManager.openDatabase(databaseURL: dbURL)
         dbManager.migrateDatabase()
-        self.databaseError = dbManager.startupError
 
-        let repo = GRDBLogEntryRepository(manager: dbManager)
+        let repo: any LogEntryRepository
+        let writer: any LogEntryWriter
+        if let rustStore {
+            repo = rustStore
+            writer = rustStore
+            self.databaseError = nil
+        } else {
+            let fallbackRepo = GRDBLogEntryRepository(manager: dbManager)
+            fallbackRepo.onLogInserted = { newLogSubject.send($0) }
+            repo = fallbackRepo
+            writer = fallbackRepo
+            self.databaseError = rustStoreError ?? dbManager.startupError
+        }
         self.logRepository = repo
-        let newLogSubject = PassthroughSubject<SnifLeafDomain.LogEntry, Never>()
-        repo.onLogInserted = { newLogSubject.send($0) }
 
         let benchmarkService = SnifLeafCore.BenchmarkService(dbPool: dbManager.dbPool)
         let benchmarkRepository = GRDBBenchmarkRepository(benchmarkService: benchmarkService)
@@ -66,7 +90,7 @@ public final class AppState: ObservableObject {
         let secretScanner = SecretScanner(rules: SecretRuleCatalog.load(from: AppConfig.secretRulesURL))
         let secretRedactionPolicy = SecretRedactionPolicy(scanner: secretScanner)
         let categorizeAndStoreUseCase = CategorizeAndStoreLogUseCaseImpl(
-            writer: repo,
+            writer: writer,
             policy: categoryPolicy,
             redactionPolicy: redactionPolicy,
             secretRedactionPolicy: secretRedactionPolicy

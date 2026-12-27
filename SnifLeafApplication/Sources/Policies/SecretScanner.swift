@@ -8,6 +8,7 @@
 
 import Foundation
 import SnifLeafDomain
+import SnifLeafRustCore
 
 public struct SecretScanTextResult: Equatable, Sendable {
     public let redactedText: String
@@ -22,6 +23,7 @@ public final class SecretScanner: @unchecked Sendable {
 
     public let rules: [SecretRule]
     private let compiledRules: [CompiledRule]
+    internal let rustEngine: RustTrafficEngine?
     /// Skip scanning huge bodies to keep ingestion fast.
     public let maxBodyScanBytes: Int
 
@@ -34,12 +36,25 @@ public final class SecretScanner: @unchecked Sendable {
             }
             return CompiledRule(rule: rule, regex: regex)
         }
+        if let data = try? JSONEncoder().encode(rules),
+           let json = String(data: data, encoding: .utf8) {
+            self.rustEngine = try? RustTrafficEngine(
+                categoryRulesJSON: nil,
+                secretRulesJSON: json,
+                maxBodyScanBytes: maxBodyScanBytes
+            )
+        } else {
+            self.rustEngine = nil
+        }
     }
 
     /// Scans a text string for all configured secret rules and returns findings plus a redacted copy.
     public func scan(text: String, location: SecretLocation) -> SecretScanTextResult {
-        guard !text.isEmpty, !compiledRules.isEmpty else {
+        guard !text.isEmpty, !rules.isEmpty else {
             return SecretScanTextResult(redactedText: text, findings: [])
+        }
+        if let rustEngine, let result = try? rustEngine.scan(text: text, location: location) {
+            return SecretScanTextResult(redactedText: result.redactedText, findings: result.findings)
         }
 
         var working = text
@@ -137,6 +152,10 @@ public struct SecretRedactionPolicy: Sendable {
     /// replaces matched secret values in URL, query params, headers, and UTF-8 bodies
     /// before the entry is saved to SQLite.
     public func apply(to log: LogEntry) -> LogEntry {
+        if let rustEngine = scanner.rustEngine,
+           let processed = try? rustEngine.redactLog(log, redactSecrets: isEnabled, redactHeaders: false) {
+            return processed
+        }
         var allFindings: [SecretFinding] = []
         var seenIDs: Set<String> = []
 

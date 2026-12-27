@@ -8,6 +8,7 @@
 
 import Foundation
 import SnifLeafDomain
+import SnifLeafRustCore
 
 public struct TrafficCategoryRuleCatalog: Codable, Equatable, Sendable {
     public let version: Int
@@ -73,9 +74,16 @@ private final class ApplicationBundleToken {}
 
 public struct TrafficCategorizationPolicy: Sendable {
     public let rules: [TrafficCategoryRule]
+    private let rustEngine: RustTrafficEngine?
 
     public init(rules: [TrafficCategoryRule] = TrafficCategorizationPolicy.bundledOrDefaultRules()) {
         self.rules = rules
+        if let data = try? JSONEncoder().encode(rules),
+           let json = String(data: data, encoding: .utf8) {
+            self.rustEngine = try? RustTrafficEngine(categoryRulesJSON: json, secretRulesJSON: nil)
+        } else {
+            self.rustEngine = nil
+        }
     }
 
     /// Loads rules from a user override JSON file if present and valid,
@@ -113,6 +121,9 @@ public struct TrafficCategorizationPolicy: Sendable {
     }
 
     public func category(for log: LogEntry) -> TrafficCategory {
+        if let rustEngine, let matched = try? rustEngine.categorize(log) {
+            return matched
+        }
         let contentType = Self.extractContentType(from: log.responseHeaders)
         for rule in rules where rule.matches(log, responseContentType: contentType) {
             return rule.category

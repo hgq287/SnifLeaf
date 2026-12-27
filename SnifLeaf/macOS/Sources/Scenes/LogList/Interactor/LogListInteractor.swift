@@ -30,6 +30,7 @@ public final class LogListInteractor: ObservableObject {
     @Published public private(set) var clearConfirmationCount = 0
     @Published public private(set) var completedReloads = 0
     @Published public private(set) var undoBannerMessage: String?
+    @Published public var focusedLogID: Int64?
 
     private var pendingUndoLogs: [SnifLeafDomain.LogEntry] = []
     private var undoDismissTask: Task<Void, Never>?
@@ -129,7 +130,11 @@ public final class LogListInteractor: ObservableObject {
             responseHeaders: log.responseHeaders,
             requestBodyContent: nil,
             responseBodyContent: nil,
-            trafficCategory: log.trafficCategory
+            trafficCategory: log.trafficCategory,
+            processName: log.processName,
+            processId: log.processId,
+            secretFindingsCount: log.secretFindingsCount,
+            secretFindings: log.secretFindings
         )
     }
 
@@ -271,15 +276,43 @@ public final class LogListInteractor: ObservableObject {
 
     private func belongsInList(_ log: SnifLeafDomain.LogEntry) -> Bool {
         if let host = hostFilter, log.host != host { return false }
-        guard chipFilter.matches(method: log.method, statusCode: log.statusCode, processName: log.processName) else { return false }
-        return Self.matchesSearch(log, text: appliedSearchText)
+        guard chipFilter.matches(method: log.method, statusCode: log.statusCode, processName: log.processName, secretFindingsCount: log.secretFindingsCount) else { return false }
+        return Self.matchesSearch(log, text: appliedSearchText, includeBodies: chipFilter.searchBodies)
     }
 
-    private static func matchesSearch(_ log: SnifLeafDomain.LogEntry, text: String) -> Bool {
+    private static func matchesSearch(_ log: SnifLeafDomain.LogEntry, text: String, includeBodies: Bool = false) -> Bool {
         guard !text.isEmpty else { return true }
         let needle = text.lowercased()
         let fields = [log.url, log.host ?? "", log.method, String(log.statusCode), log.processName ?? ""]
-        return fields.contains { $0.lowercased().contains(needle) }
+        if fields.contains(where: { $0.lowercased().contains(needle) }) {
+            return true
+        }
+        guard includeBodies else { return false }
+        if let req = log.requestBodyContent, let s = String(data: req, encoding: .utf8), s.lowercased().contains(needle) {
+            return true
+        }
+        if let res = log.responseBodyContent, let s = String(data: res, encoding: .utf8), s.lowercased().contains(needle) {
+            return true
+        }
+        return false
+    }
+
+    public func saveReplayedLog(_ entry: SnifLeafDomain.LogEntry) async {
+        do {
+            try await logRepository.insert(entry)
+        } catch {
+            print("LogListInteractor: Failed to save replayed request: \(error.localizedDescription)")
+        }
+    }
+
+    public func importSessionEntries(_ entries: [SnifLeafDomain.LogEntry]) async throws -> Int {
+        guard !entries.isEmpty else { return 0 }
+        let prepared = SessionArchiveService.preparedForImport(entries)
+        try await logRepository.insertBatch(prepared)
+        await MainActor.run {
+            self.resetAndLoadLogs()
+        }
+        return prepared.count
     }
 
     private func resetAndLoadLogs() {

@@ -65,6 +65,8 @@ struct SceneTitleView: View {
             return "Scoped CLI sessions and per-app local capture"
         case .captureStatus:
             return "Live state, local storage, and privacy"
+        case .agentMonitor:
+            return "Per-agent hosts, allowed lists, and heuristic secret warnings"
         case .benchmarks:
             return "Latency and errors by \(appState.selectedDimension.rawValue.lowercased())"
         case .anomalies:
@@ -72,7 +74,7 @@ struct SceneTitleView: View {
         case .proxyControl:
             return proxy.isProxyRunning ? "Running on \(proxy.listenAddressDisplay)" : proxy.state.label
         case .settings:
-            return "About SnifLeaf"
+            return "Appearance, privacy, rules, and about"
         }
     }
 }

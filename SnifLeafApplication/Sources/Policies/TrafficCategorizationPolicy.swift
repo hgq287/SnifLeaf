@@ -3,10 +3,21 @@
 //  SnifLeafApplication
 //
 //  Data-driven rules that map HTTP requests to a TrafficCategory.
+//  Loads defaults from bundled category-rules.json with optional user override.
 //
 
 import Foundation
 import SnifLeafDomain
+
+public struct TrafficCategoryRuleCatalog: Codable, Equatable, Sendable {
+    public let version: Int
+    public let rules: [TrafficCategoryRule]
+
+    public init(version: Int = 1, rules: [TrafficCategoryRule]) {
+        self.version = version
+        self.rules = rules
+    }
+}
 
 public struct TrafficCategoryRule: Codable, Equatable, Sendable {
     public let name: String
@@ -58,27 +69,47 @@ public struct TrafficCategoryRule: Codable, Equatable, Sendable {
     }
 }
 
+private final class ApplicationBundleToken {}
+
 public struct TrafficCategorizationPolicy: Sendable {
     public let rules: [TrafficCategoryRule]
 
-    public init(rules: [TrafficCategoryRule] = TrafficCategorizationPolicy.defaultRules) {
+    public init(rules: [TrafficCategoryRule] = TrafficCategorizationPolicy.bundledOrDefaultRules()) {
         self.rules = rules
     }
 
-    /// Loads rules from a JSON file if it exists and is valid, falling back to default rules.
+    /// Loads rules from a user override JSON file if present and valid,
+    /// otherwise loads bundled category-rules.json or falls back to built-in rules.
     public static func load(from fileURL: URL?) -> TrafficCategorizationPolicy {
-        guard let fileURL,
-              FileManager.default.fileExists(atPath: fileURL.path),
-              let data = try? Data(contentsOf: fileURL),
-              let decoded = try? JSONDecoder().decode([TrafficCategoryRule].self, from: data),
-              !decoded.isEmpty else {
-            return TrafficCategorizationPolicy()
+        if let fileURL,
+           FileManager.default.fileExists(atPath: fileURL.path),
+           let data = try? Data(contentsOf: fileURL),
+           let decoded = try? decodeRules(from: data),
+           !decoded.isEmpty {
+            return TrafficCategorizationPolicy(rules: decoded)
         }
-        return TrafficCategorizationPolicy(rules: decoded)
+        return TrafficCategorizationPolicy(rules: bundledOrDefaultRules())
     }
 
     public static func decodeRules(from jsonData: Data) throws -> [TrafficCategoryRule] {
-        try JSONDecoder().decode([TrafficCategoryRule].self, from: jsonData)
+        let decoder = JSONDecoder()
+        if let catalog = try? decoder.decode(TrafficCategoryRuleCatalog.self, from: jsonData) {
+            return catalog.rules
+        }
+        return try decoder.decode([TrafficCategoryRule].self, from: jsonData)
+    }
+
+    public static func bundledOrDefaultRules() -> [TrafficCategoryRule] {
+        for bundle in [Bundle(for: ApplicationBundleToken.self), Bundle.main] {
+            if let url = bundle.url(forResource: "category-rules", withExtension: "json", subdirectory: "Rules")
+                ?? bundle.url(forResource: "category-rules", withExtension: "json"),
+               let data = try? Data(contentsOf: url),
+               let decoded = try? decodeRules(from: data),
+               !decoded.isEmpty {
+                return decoded
+            }
+        }
+        return defaultRules
     }
 
     public func category(for log: LogEntry) -> TrafficCategory {
@@ -112,7 +143,7 @@ public struct TrafficCategorizationPolicy: Sendable {
         TrafficCategoryRule(name: "Secure WebSocket URL", urlContains: "wss://", category: .webSocket),
         TrafficCategoryRule(name: "Video path", urlContains: "video", category: .videoStreaming),
         TrafficCategoryRule(name: "Video content type", contentTypeContains: "video/", category: .videoStreaming),
-        TrafficCategoryRule(name: "Audio or image content type", contentTypeContains: "audio/", category: .media),
+        TrafficCategoryRule(name: "Audio content type", contentTypeContains: "audio/", category: .media),
         TrafficCategoryRule(name: "Image content type", contentTypeContains: "image/", category: .media),
         TrafficCategoryRule(name: "Analytics host", hostContains: "analytics", category: .analytics),
         TrafficCategoryRule(name: "Telemetry path", pathContains: "/telemetry", category: .analytics),

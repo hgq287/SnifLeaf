@@ -325,8 +325,11 @@ struct InspectorBodySection: View {
     let section: InspectorSection
     /// Nil while the body is still being prepared.
     let preview: BodyPreview?
+    /// Raw bytes for image preview and download.
+    var rawData: Data? = nil
     /// The whole body, for Copy. Read only when the button is pressed.
     let fullText: () -> String?
+    var onDownload: (() -> Void)? = nil
     @Binding var mode: BodyDisplayMode
     @Binding var collapse: InspectorCollapseState
 
@@ -357,18 +360,24 @@ struct InspectorBodySection: View {
             case .empty:
                 InspectorNoneNote(text: "No \(title)")
             case .binary:
-                InspectorNoneNote(text: "Binary content (\(preview.contentType ?? "unknown type")). A preview is not shown.")
+                binaryView(for: preview)
             case .text, .json:
                 VStack(alignment: .leading, spacing: 8) {
                     tools(for: preview)
-                    InspectorCodeBlock(
-                        text: preview.text(pretty: mode == .pretty),
-                        colorsJSON: preview.kind == .json && mode == .pretty
-                    )
-                    if preview.isTruncated {
-                        Text("Showing the start of a long body. Copy copies all of it.")
-                            .font(.system(size: 11))
-                            .foregroundStyle(theme.text3)
+                    if preview.hasFormFields && mode == .pretty {
+                        InspectorFieldTable(
+                            fields: preview.formFields.enumerated().map { InspectorField(name: $0.element.name, value: $0.element.value, position: $0.offset) }
+                        )
+                    } else {
+                        InspectorCodeBlock(
+                            text: preview.text(pretty: mode == .pretty),
+                            colorsJSON: preview.kind == .json && mode == .pretty
+                        )
+                        if preview.isTruncated {
+                            Text("Showing the start of a long body. Copy copies all of it.")
+                                .font(.system(size: 11))
+                                .foregroundStyle(theme.text3)
+                        }
                     }
                 }
             }
@@ -391,8 +400,19 @@ struct InspectorBodySection: View {
                 .font(.system(size: 11))
                 .foregroundStyle(theme.text3)
                 .fixedSize()
+            if let summary = preview.jsonSummary {
+                Text(summary)
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(theme.text3)
+                    .fixedSize()
+            } else if preview.hasFormFields {
+                Text("\(preview.formFields.count) fields")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(theme.text3)
+                    .fixedSize()
+            }
             Spacer(minLength: 4)
-            if preview.hasPrettyForm {
+            if preview.hasPrettyForm || preview.hasFormFields {
                 InspectorSegmented(
                     items: BodyDisplayMode.allCases.map { .init(option: $0, title: $0.title) },
                     selection: $mode,
@@ -400,6 +420,18 @@ struct InspectorBodySection: View {
                     accessibilityLabel: "Body format"
                 )
                 .fixedSize()
+            }
+            if let onDownload {
+                Button(action: onDownload) {
+                    Image(systemName: "arrow.down.circle")
+                        .font(.system(size: 11))
+                        .foregroundStyle(theme.text2)
+                        .frame(width: 22, height: 20)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Download body")
+                .accessibilityLabel("Download \(title)")
             }
             Button {
                 guard let text = fullText() else { return }
@@ -415,6 +447,47 @@ struct InspectorBodySection: View {
             .buttonStyle(.plain)
             .help("Copy body")
             .accessibilityLabel("Copy \(title)")
+        }
+    }
+}
+
+
+private extension InspectorBodySection {
+    @ViewBuilder
+    func binaryView(for preview: BodyPreview) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                InspectorBadge(text: preview.mediaType ?? "application/octet-stream")
+                Text(LogTableFormat.bytes(preview.byteCount))
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.text3)
+                Spacer()
+                if let onDownload {
+                    Button(action: onDownload) {
+                        Label("Download", systemImage: "arrow.down.circle")
+                            .font(.system(size: 11))
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                }
+            }
+
+            if preview.isImage, let rawData, let image = NSImage(data: rawData) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Image(nsImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: .infinity, maxHeight: 240)
+                        .padding(8)
+                        .background(theme.bgInput, in: RoundedRectangle(cornerRadius: 8))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(theme.line, lineWidth: 1))
+                    Text("\(Int(image.size.width)) x \(Int(image.size.height)) px")
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(theme.text3)
+                }
+            } else {
+                InspectorNoneNote(text: "Binary content (\(preview.contentType ?? "unknown type")). A preview is not shown.")
+            }
         }
     }
 }

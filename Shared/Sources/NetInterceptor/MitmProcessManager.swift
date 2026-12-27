@@ -123,6 +123,73 @@ public enum MitmStdoutLine: Equatable {
     }
 }
 
+/// Streams complete UTF-8 lines from a Pipe without blocking Swift Concurrency threads
+/// or waiting for a large internal buffer to fill.
+public enum PipeLineReader {
+    public static func lines(from fileHandle: FileHandle) -> AsyncStream<String> {
+        AsyncStream { continuation in
+            let lock = NSLock()
+            var buffer = Data()
+            var finished = false
+
+            func drainLines(flushRemaining: Bool) -> [String] {
+                var results: [String] = []
+                while let newlineIndex = buffer.firstIndex(of: 0x0A) {
+                    var lineData = buffer[buffer.startIndex..<newlineIndex]
+                    if lineData.last == 0x0D {
+                        lineData = lineData.dropLast()
+                    }
+                    results.append(String(decoding: lineData, as: UTF8.self))
+                    buffer.removeSubrange(buffer.startIndex...newlineIndex)
+                }
+                if flushRemaining && !buffer.isEmpty {
+                    var lineData = buffer[...]
+                    if lineData.last == 0x0D {
+                        lineData = lineData.dropLast()
+                    }
+                    results.append(String(decoding: lineData, as: UTF8.self))
+                    buffer.removeAll(keepingCapacity: false)
+                }
+                return results
+            }
+
+            fileHandle.readabilityHandler = { handle in
+                let chunk = handle.availableData
+                lock.lock()
+                if finished {
+                    lock.unlock()
+                    return
+                }
+                if chunk.isEmpty {
+                    finished = true
+                    handle.readabilityHandler = nil
+                    let tail = drainLines(flushRemaining: true)
+                    lock.unlock()
+                    for line in tail {
+                        continuation.yield(line)
+                    }
+                    continuation.finish()
+                    return
+                }
+                buffer.append(chunk)
+                let ready = drainLines(flushRemaining: false)
+                lock.unlock()
+                for line in ready {
+                    continuation.yield(line)
+                }
+            }
+
+            continuation.onTermination = { _ in
+                lock.lock()
+                finished = true
+                fileHandle.readabilityHandler = nil
+                buffer.removeAll(keepingCapacity: false)
+                lock.unlock()
+            }
+        }
+    }
+}
+
 @MainActor
 public final class MitmProcessManager: ObservableObject {
     private let logger = Logger(subsystem: "com.snifleaf.Shared", category: "ProxyEngine")
@@ -148,6 +215,8 @@ public final class MitmProcessManager: ObservableObject {
     private var generation: UInt64 = 0
     private var logEntryBuffer: [LogEntry] = []
     private var flushTask: Task<Void, Never>?
+    private var stdoutPipe: Pipe?
+    private var stderrPipe: Pipe?
     private var stdoutTask: Task<Void, Never>?
     private var stderrTask: Task<Void, Never>?
 
@@ -279,15 +348,19 @@ public final class MitmProcessManager: ObservableObject {
         )
         newTask.arguments = arguments
 
+        var env = ProcessInfo.processInfo.environment
+        env["PYTHONUNBUFFERED"] = "1"
         if captureMode == .localApps, let interceptFile = liveInterceptFileURL {
             try? localInterceptSpec.write(to: interceptFile, atomically: true, encoding: .utf8)
-            var env = ProcessInfo.processInfo.environment
             env["SNIFLEAF_INTERCEPT_FILE"] = interceptFile.path
-            newTask.environment = env
         }
+        newTask.environment = env
+        newTask.standardInput = FileHandle.nullDevice
         newTask.standardOutput = stdoutPipe
         newTask.standardError = stderrPipe
 
+        self.stdoutPipe = stdoutPipe
+        self.stderrPipe = stderrPipe
         recentStderrLines.removeAll()
         listenToStdout(stdoutPipe, generation: launchGeneration)
         listenToStderr(stderrPipe, generation: launchGeneration)
@@ -300,7 +373,13 @@ public final class MitmProcessManager: ObservableObject {
 
         do {
             try newTask.run()
+            // Close the parent's copies of the write ends so EOF arrives as soon as mitmdump exits.
+            try? stdoutPipe.fileHandleForWriting.close()
+            try? stderrPipe.fileHandleForWriting.close()
         } catch {
+            try? stdoutPipe.fileHandleForWriting.close()
+            try? stderrPipe.fileHandleForWriting.close()
+            tearDownPipes()
             failStart(error, for: launchGeneration)
             throw error
         }
@@ -342,10 +421,7 @@ public final class MitmProcessManager: ObservableObject {
         generation &+= 1
         flushTask?.cancel()
         flushTask = nil
-        stdoutTask?.cancel()
-        stdoutTask = nil
-        stderrTask?.cancel()
-        stderrTask = nil
+        tearDownPipes()
 
         let runningProcess = process
         process = nil
@@ -374,10 +450,7 @@ public final class MitmProcessManager: ObservableObject {
         generation &+= 1
         flushTask?.cancel()
         flushTask = nil
-        stdoutTask?.cancel()
-        stdoutTask = nil
-        stderrTask?.cancel()
-        stderrTask = nil
+        tearDownPipes()
 
         guard let runningProcess = process else { return }
         process = nil
@@ -469,30 +542,33 @@ public final class MitmProcessManager: ObservableObject {
 
     // MARK: - Ingestion Pipeline
 
+    private func tearDownPipes() {
+        stdoutPipe?.fileHandleForReading.readabilityHandler = nil
+        stderrPipe?.fileHandleForReading.readabilityHandler = nil
+        stdoutTask?.cancel()
+        stdoutTask = nil
+        stderrTask?.cancel()
+        stderrTask = nil
+        stdoutPipe = nil
+        stderrPipe = nil
+    }
+
     private func listenToStdout(_ pipe: Pipe, generation launchGeneration: UInt64) {
-        let handle = pipe.fileHandleForReading
-        stdoutTask = Task(priority: .userInitiated) { [weak self] in
-            do {
-                for try await line in handle.bytes.lines {
-                    if Task.isCancelled { break }
-                    await self?.handleStdoutLine(line, generation: launchGeneration)
-                }
-            } catch {
-                // Pipe closed on process exit.
+        let stream = PipeLineReader.lines(from: pipe.fileHandleForReading)
+        stdoutTask = Task { [weak self] in
+            for await line in stream {
+                if Task.isCancelled { break }
+                await self?.handleStdoutLine(line, generation: launchGeneration)
             }
         }
     }
 
     private func listenToStderr(_ pipe: Pipe, generation launchGeneration: UInt64) {
-        let handle = pipe.fileHandleForReading
-        stderrTask = Task(priority: .utility) { [weak self] in
-            do {
-                for try await line in handle.bytes.lines {
-                    if Task.isCancelled { break }
-                    await self?.handleStderrLine(line, generation: launchGeneration)
-                }
-            } catch {
-                // Pipe closed on process exit.
+        let stream = PipeLineReader.lines(from: pipe.fileHandleForReading)
+        stderrTask = Task { [weak self] in
+            for await line in stream {
+                if Task.isCancelled { break }
+                await self?.handleStderrLine(line, generation: launchGeneration)
             }
         }
     }

@@ -10,6 +10,7 @@ import SnifLeafDomain
 
 enum LogExportFormat: String, CaseIterable, Identifiable {
     case json
+    case har
     case curl
 
     var id: String { rawValue }
@@ -17,6 +18,7 @@ enum LogExportFormat: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .json: return "JSON"
+        case .har: return "HAR 1.2"
         case .curl: return "cURL commands"
         }
     }
@@ -24,6 +26,7 @@ enum LogExportFormat: String, CaseIterable, Identifiable {
     var fileExtension: String {
         switch self {
         case .json: return "json"
+        case .har: return "har"
         case .curl: return "sh"
         }
     }

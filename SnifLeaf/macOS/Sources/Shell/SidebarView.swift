@@ -2,7 +2,7 @@
 //  SidebarView.swift
 //  SnifLeaf-macOS
 //
-//  The app sidebar: screens grouped into Capture, Analyze and Proxy,
+//  The app sidebar: screens grouped into Capture, Watch, Analyze and Proxy,
 //  with Settings and the engine note pinned to the bottom.
 //
 
@@ -14,6 +14,7 @@ enum SidebarTab: String, CaseIterable, Identifiable {
     case liveLogs = "Live Logs"
     case appCapture = "App Capture"
     case captureStatus = "Capture Status"
+    case agentMonitor = "Agent Monitor"
     case benchmarks = "Benchmarks"
     case anomalies = "AI Anomaly Detection"
     case proxyControl = "Proxy Control"
@@ -28,6 +29,7 @@ enum SidebarTab: String, CaseIterable, Identifiable {
         case .liveLogs: return "waveform.path.ecg"
         case .appCapture: return "app.badge.checkmark"
         case .captureStatus: return "eye"
+        case .agentMonitor: return "shield.lefthalf.filled"
         case .benchmarks: return "chart.bar"
         case .anomalies: return "exclamationmark.triangle"
         case .proxyControl: return "checkmark.shield"
@@ -40,6 +42,7 @@ enum SidebarTab: String, CaseIterable, Identifiable {
     var section: SidebarSection? {
         switch self {
         case .liveLogs, .appCapture, .captureStatus: return .capture
+        case .agentMonitor: return .watch
         case .benchmarks, .anomalies: return .analyze
         case .proxyControl: return .proxy
         case .settings: return nil
@@ -49,6 +52,7 @@ enum SidebarTab: String, CaseIterable, Identifiable {
 
 enum SidebarSection: String, CaseIterable, Identifiable {
     case capture = "Capture"
+    case watch = "Watch"
     case analyze = "Analyze"
     case proxy = "Proxy"
 

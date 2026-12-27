@@ -225,4 +225,50 @@ final class SharedTests: XCTestCase {
         XCTAssertTrue(localArgs.contains("local:Cursor,node"))
         XCTAssertTrue(localArgs.contains("confdir=/tmp/snifleaf-conf"))
     }
+
+    @MainActor
+    func testPipeLineReaderStreamsMultipleSequentialRequestsImmediately() async throws {
+        let stub = StubStoreUseCase()
+        let processor = LogProcessor(categorizeAndStore: stub)
+        let manager = MitmProcessManager(logProcessor: processor, listenPort: 18098, portProbe: { _, _ in false })
+        let gen = manager.currentGeneration
+
+        let pipe = Pipe()
+        let stream = PipeLineReader.lines(from: pipe.fileHandleForReading)
+
+        var receivedLines: [String] = []
+        let readerTask = Task {
+            for await line in stream {
+                receivedLines.append(line)
+                await manager.handleStdoutLine(line, generation: gen)
+                if receivedLines.count == 3 {
+                    break
+                }
+            }
+        }
+
+        let line1 = #"{"id":null,"timestamp":1798090875,"method":"POST","url":"https://api.example.com/v1/one","host":"api.example.com","path":"/v1/one","queryParams":null,"requestSize":2,"responseSize":2,"statusCode":200,"latency":0.05,"requestHeaders":"{}","responseHeaders":"{}","requestBodyContent":null,"responseBodyContent":null,"trafficCategory":"Unknown","processName":"Claude Code","processId":101}"# + "\n"
+        let line2PartA = #"{"id":null,"timestamp":1798090876,"method":"GET","url":"https://api.example.com/v1/two","#
+        let line2PartB = #""host":"api.example.com","path":"/v1/two","queryParams":null,"requestSize":0,"responseSize":2,"statusCode":200,"latency":0.04,"requestHeaders":"{}","responseHeaders":"{}","requestBodyContent":null,"responseBodyContent":null,"trafficCategory":"Unknown","processName":"Codex CLI","processId":102}"# + "\n"
+        let line3 = #"{"id":null,"timestamp":1798090877,"method":"POST","url":"https://api.example.com/v1/three","host":"api.example.com","path":"/v1/three","queryParams":null,"requestSize":4,"responseSize":4,"statusCode":201,"latency":0.06,"requestHeaders":"{}","responseHeaders":"{}","requestBodyContent":null,"responseBodyContent":null,"trafficCategory":"Unknown","processName":"Cursor","processId":103}"# + "\n"
+
+        // Write 3 sequential requests without closing the write end, confirming lines arrive live.
+        pipe.fileHandleForWriting.write(Data(line1.utf8))
+        try await Task.sleep(nanoseconds: 50_000_000)
+        pipe.fileHandleForWriting.write(Data(line2PartA.utf8))
+        try await Task.sleep(nanoseconds: 25_000_000)
+        pipe.fileHandleForWriting.write(Data(line2PartB.utf8))
+        try await Task.sleep(nanoseconds: 50_000_000)
+        pipe.fileHandleForWriting.write(Data(line3.utf8))
+
+        await readerTask.value
+        try? pipe.fileHandleForWriting.close()
+
+        await manager.flush()
+        XCTAssertEqual(receivedLines.count, 3)
+        XCTAssertEqual(processor.capturedCount, 3)
+        let saved = stub.storedBatches.flatMap { $0 }
+        XCTAssertEqual(saved.map(\.path), ["/v1/one", "/v1/two", "/v1/three"])
+        XCTAssertEqual(saved.map(\.processName), ["Claude Code", "Codex CLI", "Cursor"])
+    }
 }

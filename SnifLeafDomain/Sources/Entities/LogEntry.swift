@@ -26,6 +26,8 @@ public struct LogEntry: Equatable, Identifiable, Codable {
     public var trafficCategory: TrafficCategory
     public let processName: String?
     public let processId: Int?
+    public let secretFindingsCount: Int
+    public let secretFindings: [SecretFinding]
 
     public init(
         id: Int64? = nil,
@@ -45,7 +47,9 @@ public struct LogEntry: Equatable, Identifiable, Codable {
         responseBodyContent: Data?,
         trafficCategory: TrafficCategory,
         processName: String? = nil,
-        processId: Int? = nil
+        processId: Int? = nil,
+        secretFindingsCount: Int? = nil,
+        secretFindings: [SecretFinding] = []
     ) {
         self.id = id
         self.timestamp = timestamp
@@ -65,12 +69,14 @@ public struct LogEntry: Equatable, Identifiable, Codable {
         self.trafficCategory = trafficCategory
         self.processName = processName
         self.processId = processId
+        self.secretFindings = secretFindings
+        self.secretFindingsCount = secretFindingsCount ?? secretFindings.count
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, timestamp, method, url, host, path, queryParams, requestSize, responseSize, statusCode, latency
         case requestHeaders, responseHeaders, requestBodyContent, responseBodyContent, trafficCategory
-        case processName, processId
+        case processName, processId, secretFindingsCount, secretFindings
     }
 
     public init(from decoder: Decoder) throws {
@@ -104,6 +110,9 @@ public struct LogEntry: Equatable, Identifiable, Codable {
         trafficCategory = try container.decodeIfPresent(TrafficCategory.self, forKey: .trafficCategory) ?? .unknown
         processName = try container.decodeIfPresent(String.self, forKey: .processName)
         processId = try container.decodeIfPresent(Int.self, forKey: .processId)
+        let decodedFindings = try container.decodeIfPresent([SecretFinding].self, forKey: .secretFindings) ?? []
+        secretFindings = decodedFindings
+        secretFindingsCount = try container.decodeIfPresent(Int.self, forKey: .secretFindingsCount) ?? decodedFindings.count
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -137,5 +146,7 @@ public struct LogEntry: Equatable, Identifiable, Codable {
         try container.encode(trafficCategory, forKey: .trafficCategory)
         try container.encodeIfPresent(processName, forKey: .processName)
         try container.encodeIfPresent(processId, forKey: .processId)
+        try container.encode(secretFindingsCount, forKey: .secretFindingsCount)
+        try container.encode(secretFindings, forKey: .secretFindings)
     }
 }

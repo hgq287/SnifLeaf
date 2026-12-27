@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Bundled JSON rule catalogs in `Resources/Rules/` (`category-rules.json`, `app-presets.json`, `secret-rules.json`) with optional user overrides in `~/Library/Application Support/SnifLeaf/` and automated regex/example validation tests.
+- Pre-storage secret scanning and redaction (`SecretScanner`, `SecretRedactionPolicy`) enabled by default under Settings > Privacy, plus an additive SQLite migration (`addSecretFindingsToLogEntries`), a Secrets filter chip, and a Secret Findings card in the inspector.
+- AI Agent Monitor view (`AgentMonitorView`, `AgentMonitorAnalyzer`, `AllowedHostsPolicy`) tracking Claude Code, Codex, and Cursor hosts, per-app allowed host management, and heuristic secret leak or large unknown-host upload warnings.
+- Pro API inspector tools: opt-in body search ("Bodies" toggle), JSON structure summaries, decoded form field tables, inline image previews, body downloads, editable Replay and Duplicate preview sheet (`ReplayRequestSheet`), HAR 1.2 export, `.snifleaf-session.json` save and reopen, and side-by-side request diff (`RequestDiffView`).
+- Updated `Docs/specs.md`, added `Docs/verification-matrix.md`, and added GitHub issue and pull request templates.
 - Source app and process attribution (`processName` and `processId`) in the log model, additive SQLite migration with a NOCASE index, mitmproxy addon, App column, sidebar Top Apps list, filter chips, and inspector summary.
 - App Capture workspace with a CLI Session Launcher for Claude Code (`HTTPS_PROXY` and `NODE_EXTRA_CA_CERTS`), Codex CLI (`HTTPS_PROXY` and `CODEX_CA_CERTIFICATE`), and custom shell commands, plus copy and Launch in Terminal actions.
 - Per-App Local Capture mode (`--mode local:<spec>`) with built-in presets (Cursor with child process toggles, Claude Code, Codex), running macOS app discovery, live `set_intercept` updates, and first-time setup guidance.

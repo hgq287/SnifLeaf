@@ -10,6 +10,7 @@
 //
 
 import SwiftUI
+import AppKit
 import SnifLeafDomain
 
 struct LogDetailView: View {
@@ -19,6 +20,9 @@ struct LogDetailView: View {
     var onCopyAsCurl: (() -> Void)? = nil
     var onExport: (() -> Void)? = nil
     var onDelete: (() -> Void)? = nil
+    var onReplay: (() -> Void)? = nil
+    var onDuplicate: (() -> Void)? = nil
+    var onCompare: (() -> Void)? = nil
 
     @Environment(\.theme) private var theme
 
@@ -39,35 +43,60 @@ struct LogDetailView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 14)
 
-            if onCopyAsCurl != nil || onExport != nil || onDelete != nil {
-                HStack(spacing: 8) {
-                    if let onCopyAsCurl {
-                        Button(action: onCopyAsCurl) {
-                            Label("Copy as cURL", systemImage: "doc.on.doc")
-                                .font(.system(size: 11, weight: .medium))
+            if onCopyAsCurl != nil || onExport != nil || onDelete != nil || onReplay != nil || onDuplicate != nil || onCompare != nil {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        if let onReplay {
+                            Button(action: onReplay) {
+                                Label("Replay", systemImage: "arrow.clockwise")
+                                    .font(.system(size: 11, weight: .medium))
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                    }
-                    if let onExport {
-                        Button(action: onExport) {
-                            Label("Export", systemImage: "square.and.arrow.up")
-                                .font(.system(size: 11, weight: .medium))
+                        if let onDuplicate {
+                            Button(action: onDuplicate) {
+                                Label("Duplicate", systemImage: "plus.square.on.square")
+                                    .font(.system(size: 11, weight: .medium))
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                    }
-                    Spacer()
-                    if let onDelete {
-                        Button(role: .destructive, action: onDelete) {
-                            Label("Delete", systemImage: "trash")
-                                .font(.system(size: 11, weight: .medium))
+                        if let onCompare {
+                            Button(action: onCompare) {
+                                Label("Diff", systemImage: "arrow.left.arrow.right")
+                                    .font(.system(size: 11, weight: .medium))
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
+                        if let onCopyAsCurl {
+                            Button(action: onCopyAsCurl) {
+                                Label("cURL", systemImage: "doc.on.doc")
+                                    .font(.system(size: 11, weight: .medium))
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                        }
+                        if let onExport {
+                            Button(action: onExport) {
+                                Label("Export", systemImage: "square.and.arrow.up")
+                                    .font(.system(size: 11, weight: .medium))
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                        }
+                        if let onDelete {
+                            Button(role: .destructive, action: onDelete) {
+                                Label("Delete", systemImage: "trash")
+                                    .font(.system(size: 11, weight: .medium))
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                        }
                     }
+                    .padding(.horizontal, 16)
                 }
-                .padding(.horizontal, 16)
                 .padding(.bottom, 10)
             }
 
@@ -123,6 +152,11 @@ struct LogDetailView: View {
     // MARK: - Tabs
 
     @ViewBuilder private var summary: some View {
+        if log.secretFindingsCount > 0 || !log.secretFindings.isEmpty {
+            secretFindingsCard
+                .padding(.top, 8)
+                .padding(.bottom, 8)
+        }
         disclosure("General Information", .general) {
             VStack(alignment: .leading, spacing: 0) {
                 InspectorKeyValueRow(label: "URL") {
@@ -182,7 +216,17 @@ struct LogDetailView: View {
             title: "Request Body Content",
             section: .requestBody,
             preview: bodies?.request,
+            rawData: log.requestBodyContent,
             fullText: { BodyPreview.fullText(of: log.requestBodyContent) },
+            onDownload: log.requestBodyContent.map { data in
+                {
+                    downloadBody(
+                        data: data,
+                        contentType: InspectorFormatting.value(of: "Content-Type", in: requestHeaders),
+                        isRequest: true
+                    )
+                }
+            },
             mode: bodyMode,
             collapse: collapse
         )
@@ -197,10 +241,78 @@ struct LogDetailView: View {
             title: "Response Body Content",
             section: .responseBody,
             preview: bodies?.response,
+            rawData: log.responseBodyContent,
             fullText: { BodyPreview.fullText(of: log.responseBodyContent) },
+            onDownload: log.responseBodyContent.map { data in
+                {
+                    downloadBody(
+                        data: data,
+                        contentType: InspectorFormatting.value(of: "Content-Type", in: responseHeaders),
+                        isRequest: false
+                    )
+                }
+            },
             mode: bodyMode,
             collapse: collapse
         )
+    }
+
+    // MARK: Secret findings and Download
+
+    private var secretFindingsCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "exclamationmark.shield.fill")
+                    .foregroundStyle(theme.errorText)
+                Text("Secret Findings (\(max(log.secretFindingsCount, log.secretFindings.count)))")
+                    .font(.system(size: 12, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(theme.text1)
+            }
+            Text("Matched patterns were redacted before saving when secret redaction is enabled.")
+                .font(.system(size: 11))
+                .foregroundStyle(theme.text2)
+
+            ForEach(log.secretFindings) { finding in
+                HStack(spacing: 8) {
+                    Text(finding.severity.title.uppercased())
+                        .font(.system(size: 9.5, weight: .bold))
+                        .foregroundStyle(finding.severity == .high ? theme.errorText : theme.warn)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .background(
+                            (finding.severity == .high ? theme.errorText : theme.warn).opacity(0.14),
+                            in: RoundedRectangle(cornerRadius: 4)
+                        )
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(finding.ruleName)
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(theme.text1)
+                        Text("\(finding.location.title) • \(finding.maskedPreview)")
+                            .font(.system(size: 10.5, design: .monospaced))
+                            .foregroundStyle(theme.text3)
+                    }
+                    Spacer()
+                }
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.errorText.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(theme.errorText.opacity(0.3), lineWidth: 1))
+    }
+
+    private func downloadBody(data: Data, contentType: String?, isRequest: Bool) {
+        let panel = NSSavePanel()
+        panel.canCreateDirectories = true
+        panel.nameFieldStringValue = BodyDownloadHelper.suggestedFileName(
+            urlString: log.url,
+            contentType: contentType,
+            isRequest: isRequest
+        )
+        if panel.runModal() == .OK, let url = panel.url {
+            try? data.write(to: url, options: .atomic)
+        }
     }
 
     // MARK: - Helpers

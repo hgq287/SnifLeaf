@@ -23,6 +23,7 @@ public final class AppState: ObservableObject {
     @Published public var logListInteractor: LogListInteractor
     @Published public var amomaliesInteractor: AnomaliesInteractor
     @Published public var trafficSummaryInteractor: TrafficSummaryInteractor
+    @Published public var agentMonitorInteractor: AgentMonitorInteractor
     @Published public private(set) var databaseError: String?
 
     // MARK: - Benchmark state
@@ -62,10 +63,13 @@ public final class AppState: ObservableObject {
         let fetchPaginatedLogsUseCase = FetchPaginatedLogsUseCaseImpl(repository: repo)
         let categoryPolicy = TrafficCategorizationPolicy.load(from: AppConfig.categoryRulesURL)
         let redactionPolicy = HeaderRedactionPolicy()
+        let secretScanner = SecretScanner(rules: SecretRuleCatalog.load(from: AppConfig.secretRulesURL))
+        let secretRedactionPolicy = SecretRedactionPolicy(scanner: secretScanner)
         let categorizeAndStoreUseCase = CategorizeAndStoreLogUseCaseImpl(
             writer: repo,
             policy: categoryPolicy,
-            redactionPolicy: redactionPolicy
+            redactionPolicy: redactionPolicy,
+            secretRedactionPolicy: secretRedactionPolicy
         )
         let fetchBenchmarksUseCase = FetchBenchmarksUseCaseImpl(repository: benchmarkRepository)
 
@@ -88,6 +92,10 @@ public final class AppState: ObservableObject {
         trafficSummaryInteractor = TrafficSummaryInteractor(
             repository: repo,
             newLogPublisher: newLogSubject.eraseToAnyPublisher()
+        )
+        agentMonitorInteractor = AgentMonitorInteractor(
+            repository: repo,
+            policyFileURL: AppConfig.allowedHostsURL
         )
 
         benchmarkInteractor = BenchmarkInteractor(

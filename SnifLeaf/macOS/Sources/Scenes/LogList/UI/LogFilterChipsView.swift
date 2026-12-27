@@ -53,6 +53,15 @@ struct LogFilterChipsView: View {
                 }
             }
 
+            FilterChip(
+                title: "Secrets",
+                isOn: filter.hasSecrets,
+                swatch: theme.errorText,
+                accessibilityName: "Secret findings"
+            ) {
+                logListInteractor.chipFilter.hasSecrets.toggle()
+            }
+
             if let appName = filter.normalizedProcessName {
                 AppFilterChip(appName: appName) {
                     logListInteractor.setProcessFilter(nil)

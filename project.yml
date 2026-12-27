@@ -38,6 +38,12 @@ targets:
         buildPhase: resources
       - path: Vendors/snifleaf_inspector.py
         buildPhase: resources
+      - path: Resources/Rules/category-rules.json
+        buildPhase: resources
+      - path: Resources/Rules/app-presets.json
+        buildPhase: resources
+      - path: Resources/Rules/secret-rules.json
+        buildPhase: resources
     settings:
       base:
         INFOPLIST_FILE: SnifLeaf/macOS/Info.plist
@@ -68,6 +74,10 @@ targets:
     type: framework
     sources:
       - SnifLeafApplication
+      - path: Resources/Rules/category-rules.json
+        buildPhase: resources
+      - path: Resources/Rules/secret-rules.json
+        buildPhase: resources
     configFiles:
       Debug: configs/SnifLeafApplication-Debug.xcconfig
       Release: configs/SnifLeafApplication-Release.xcconfig
@@ -78,6 +88,8 @@ targets:
     type: framework
     sources:
       - Shared
+      - path: Resources/Rules/app-presets.json
+        buildPhase: resources
     configFiles:
       Debug: configs/Shared-Debug.xcconfig
       Release: configs/Shared-Release.xcconfig
@@ -108,15 +120,22 @@ targets:
       - path: SnifLeaf/macOS/Sources/Components/InspectorFormatting.swift
       - path: SnifLeaf/macOS/Sources/Components/InspectorState.swift
       - path: SnifLeaf/macOS/Sources/Components/LogExportFormatter.swift
+      - path: SnifLeaf/macOS/Sources/Components/HARFormatter.swift
+      - path: SnifLeaf/macOS/Sources/Components/SessionArchiveService.swift
+      - path: SnifLeaf/macOS/Sources/Components/RequestDiffEngine.swift
       - path: SnifLeaf/macOS/Sources/Scenes/anomalies/UI/AnomalyPresentation.swift
       - path: SnifLeaf/macOS/Sources/Scenes/Benchmark/UI/BenchmarkPresentation.swift
       - path: SnifLeaf/macOS/Sources/Scenes/LogList/Interactor/LogColumnLayout.swift
+      - path: SnifLeaf/macOS/Sources/Scenes/LogList/Interactor/LogListInteractor.swift
       - path: SnifLeaf/macOS/Sources/Scenes/LogList/Interactor/LogListKeyboard.swift
       - path: SnifLeaf/macOS/Sources/Scenes/LogList/Interactor/NewRequestsBanner.swift
       - path: SnifLeaf/macOS/Sources/Scenes/ProxyControl/UI/ProxyConsoleLog.swift
       - path: SnifLeaf/macOS/Sources/Scenes/Settings/UI/SettingsPresentation.swift
     dependencies:
       - target: SnifLeafDomain
+      - target: SnifLeafApplication
+      - target: SnifLeafCore
+      - target: Shared
     scheme:
       testTargets:
         - SnifLeaf-macOSTests

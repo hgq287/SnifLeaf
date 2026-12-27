@@ -129,6 +129,18 @@ struct ContentView: View {
                 .environmentObject(appState.proxyManager)
                 .environmentObject(appState.logProcessor)
                 .environmentObject(appState.trafficSummaryInteractor)
+        case .agentMonitor:
+            AgentMonitorView(
+                interactor: appState.agentMonitorInteractor,
+                onInspectLog: { logID in
+                    selectedTab = .liveLogs
+                    appState.logListInteractor.focusedLogID = logID
+                },
+                onShowApp: { appName in
+                    appState.logListInteractor.setProcessFilter(appName)
+                    selectedTab = .liveLogs
+                }
+            )
         case .benchmarks:
             BenchmarkView()
                 .tabItem { Label("Benchmarks", systemImage: "chart.bar.fill") }

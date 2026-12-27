@@ -214,6 +214,10 @@ struct BodyPreview: Equatable, Sendable {
     let pretty: String?
     /// True when raw or pretty was cut. The Copy button still copies the whole body.
     let isTruncated: Bool
+    /// Parsed form key/value fields when Content-Type is application/x-www-form-urlencoded.
+    let formFields: [FormBodyField]
+    /// Short structure summary for JSON bodies, e.g. "4 keys" or "12 items".
+    let jsonSummary: String?
 
     /// Very long bodies make the inspector slow, so only this much is drawn.
     static let maxDisplayCharacters = 60_000
@@ -222,6 +226,11 @@ struct BodyPreview: Equatable, Sendable {
     static let maxJSONBytes = 5_000_000
 
     var hasPrettyForm: Bool { pretty != nil }
+    var isImage: Bool {
+        guard kind == .binary, let type = mediaType?.lowercased() else { return false }
+        return type.hasPrefix("image/")
+    }
+    var hasFormFields: Bool { !formFields.isEmpty }
 
     /// The content type without parameters, for example "application/json" for
     /// "application/json; charset=utf-8". Nil when there is no content type.
@@ -238,13 +247,15 @@ struct BodyPreview: Equatable, Sendable {
 
     static func make(data: Data?, contentType: String?) -> BodyPreview {
         guard let data, !data.isEmpty else {
-            return BodyPreview(kind: .empty, contentType: contentType, byteCount: 0, raw: "", pretty: nil, isTruncated: false)
+            return BodyPreview(kind: .empty, contentType: contentType, byteCount: 0, raw: "", pretty: nil, isTruncated: false, formFields: [], jsonSummary: nil)
         }
         guard !isBinary(data, contentType: contentType), let text = String(data: data, encoding: .utf8) else {
-            return BodyPreview(kind: .binary, contentType: contentType, byteCount: data.count, raw: "", pretty: nil, isTruncated: false)
+            return BodyPreview(kind: .binary, contentType: contentType, byteCount: data.count, raw: "", pretty: nil, isTruncated: false, formFields: [], jsonSummary: nil)
         }
 
         let pretty = data.count <= maxJSONBytes ? JSONPrettyPrinter.prettyPrinted(text) : nil
+        let jsonSummary = pretty != nil ? Self.summarizeJSON(data: data) : nil
+        let formFields = Self.parseFormFields(text: text, contentType: contentType)
         let (shownRaw, rawCut) = limited(text)
         let shownPretty = pretty.map(limited)
         return BodyPreview(
@@ -253,7 +264,9 @@ struct BodyPreview: Equatable, Sendable {
             byteCount: data.count,
             raw: shownRaw,
             pretty: shownPretty?.0,
-            isTruncated: rawCut || (shownPretty?.1 ?? false)
+            isTruncated: rawCut || (shownPretty?.1 ?? false),
+            formFields: formFields,
+            jsonSummary: jsonSummary
         )
     }
 
@@ -297,5 +310,87 @@ struct BodyPreview: Equatable, Sendable {
             }
         }
         return (text, false)
+    }
+}
+
+
+// MARK: Form fields, JSON summary, and Download filename helpers
+
+struct FormBodyField: Identifiable, Equatable, Sendable {
+    let id: Int
+    let name: String
+    let value: String
+}
+
+extension BodyPreview {
+    static func parseFormFields(text: String, contentType: String?) -> [FormBodyField] {
+        guard let ct = contentType?.lowercased(), ct.contains("application/x-www-form-urlencoded") else {
+            return []
+        }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+        let pairs = trimmed.split(separator: "&", omittingEmptySubsequences: true)
+        return pairs.enumerated().map { index, pair in
+            let parts = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            let rawName = String(parts[0]).replacingOccurrences(of: "+", with: " ")
+            let rawValue = parts.count > 1 ? String(parts[1]).replacingOccurrences(of: "+", with: " ") : ""
+            let name = rawName.removingPercentEncoding ?? rawName
+            let value = rawValue.removingPercentEncoding ?? rawValue
+            return FormBodyField(id: index, name: name, value: value)
+        }
+    }
+
+    static func summarizeJSON(data: Data) -> String? {
+        guard let obj = try? JSONSerialization.jsonObject(with: data) else { return nil }
+        if let dict = obj as? [String: Any] {
+            return dict.count == 1 ? "1 key" : "\(dict.count) keys"
+        }
+        if let array = obj as? [Any] {
+            return array.count == 1 ? "1 item" : "\(array.count) items"
+        }
+        return nil
+    }
+}
+
+enum BodyDownloadHelper {
+    static func suggestedFileName(urlString: String, contentType: String?, isRequest: Bool) -> String {
+        let baseName: String
+        if let url = URL(string: urlString),
+           !url.lastPathComponent.isEmpty,
+           url.lastPathComponent != "/" {
+            let cleaned = url.deletingPathExtension().lastPathComponent
+                .replacingOccurrences(of: "[^A-Za-z0-9._-]", with: "_", options: .regularExpression)
+            baseName = cleaned.isEmpty ? (isRequest ? "request-body" : "response-body") : cleaned
+        } else {
+            baseName = isRequest ? "request-body" : "response-body"
+        }
+
+        let ext = fileExtension(for: contentType)
+        return "\(baseName)-\(isRequest ? "request" : "response").\(ext)"
+    }
+
+    static func fileExtension(for contentType: String?) -> String {
+        let media = contentType?
+            .split(separator: ";", maxSplits: 1)
+            .first?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased() ?? ""
+
+        switch media {
+        case "application/json", "text/json": return "json"
+        case "text/html": return "html"
+        case "text/css": return "css"
+        case "text/javascript", "application/javascript": return "js"
+        case "application/xml", "text/xml": return "xml"
+        case "application/x-www-form-urlencoded": return "txt"
+        case "image/png": return "png"
+        case "image/jpeg": return "jpg"
+        case "image/gif": return "gif"
+        case "image/webp": return "webp"
+        case "image/svg+xml": return "svg"
+        case "application/pdf": return "pdf"
+        case "text/plain": return "txt"
+        default: return media.hasPrefix("text/") ? "txt" : "bin"
+        }
     }
 }

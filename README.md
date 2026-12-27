@@ -8,8 +8,10 @@ SnifLeaf is a native macOS app for looking at HTTP and HTTPS traffic. It runs a 
 
 - Live Logs: a table of captured requests with sorting, search, filter chips, source app attribution and filtering, column choices, and lazy body loading for large payloads.
 - App Capture: run scoped CLI sessions (Claude Code, Codex CLI, or custom commands) or capture chosen macOS apps directly with `--mode local:<app>` without turning on a system proxy.
-- Inspector: see the headers and body of a request and its response, formatted pretty or raw, and copy any request as a cURL command.
-- Export and Delete: export selected or filtered requests as JSON or a cURL shell script, and delete rows with confirmation and undo.
+- Inspector: view headers and bodies (pretty JSON with key/item counts, decoded form fields, inline images, and plain text), search inside bodies on demand, download request or response bodies, compare two requests side by side, and copy as cURL.
+- Replay and Duplicate: open an editable preview sheet to tweak method, URL, headers, or body before sending, inspect the live response, and optionally save it to logs.
+- Export and Sessions: export selected or filtered requests as JSON, HAR 1.2, or a cURL shell script; save and reopen `.snifleaf-session.json` capture sessions; and delete rows with confirmation and undo.
+- Secret Leak Detection and AI Agent Monitor: scan captured exchanges against `Resources/Rules/secret-rules.json` and redact matched secrets before saving to SQLite, filter flagged rows with the Secrets chip, and monitor Claude Code, Codex, and Cursor hosts against per-app allowed host lists.
 - Capture Status: check proxy state, PID, uptime, bundled mitmproxy architecture, database and CA folder paths, session counters, and recent stderr output.
 - Benchmarks: compare latency by category or by endpoint, with P95 and a latency histogram.
 - Anomalies: flag requests that are much slower than usual for their host using a local Core ML model.
@@ -65,7 +67,7 @@ Open **App Capture** in the sidebar to capture one tool at a time:
 
 - Database: `~/Library/Application Support/SnifLeaf/snifleaf.sqlite3`
 - mitmproxy CA and config: `~/Library/Application Support/SnifLeaf/mitmproxy`
-- Optional custom category rules: `~/Library/Application Support/SnifLeaf/category-rules.json`
+- Optional custom rule catalogs: `~/Library/Application Support/SnifLeaf/category-rules.json`, `app-presets.json`, `secret-rules.json`, and `allowed-hosts.json`
 
 ### Bundled mitmproxy
 

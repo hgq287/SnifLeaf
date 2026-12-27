@@ -46,6 +46,8 @@ public class GRDBManager: ObservableObject {
         LogEntry.Columns.trafficCategory,
         LogEntry.Columns.processName,
         LogEntry.Columns.processId,
+        LogEntry.Columns.secretFindingsCount,
+        LogEntry.Columns.secretFindingsJSON,
     ]
 
     private init() {}
@@ -157,6 +159,16 @@ public class GRDBManager: ObservableObject {
             }
             try db.execute(sql: """
                 CREATE INDEX IF NOT EXISTS idx_log_entries_processName_nocase_id ON log_entries (processName COLLATE NOCASE, id);
+            """)
+        }
+
+        migrator.registerMigration("addSecretFindingsToLogEntries") { db in
+            try db.alter(table: LogEntry.databaseTableName) { t in
+                t.add(column: LogEntry.Columns.secretFindingsCount.name, .integer).notNull().defaults(to: 0)
+                t.add(column: LogEntry.Columns.secretFindingsJSON.name, .text)
+            }
+            try db.execute(sql: """
+                CREATE INDEX IF NOT EXISTS idx_log_entries_secretFindingsCount_timestamp_id ON log_entries (secretFindingsCount, timestamp DESC, id DESC);
             """)
         }
 
@@ -298,13 +310,22 @@ public class GRDBManager: ObservableObject {
         var query = query
         if !searchText.isEmpty {
             let pattern = "%" + searchText.lowercased() + "%"
-            query = query.filter(
-                LogEntry.Columns.url.like(pattern) ||
-                LogEntry.Columns.host.like(pattern) ||
-                LogEntry.Columns.method.like(pattern) ||
-                LogEntry.Columns.statusCode.like(pattern) ||
-                LogEntry.Columns.processName.like(pattern)
-            )
+            if filter.searchBodies {
+                query = query.filter(
+                    sql: """
+                    (url LIKE ? OR host LIKE ? OR method LIKE ? OR statusCode LIKE ? OR processName LIKE ? OR CAST(request_body_content AS TEXT) LIKE ? OR CAST(response_body_content AS TEXT) LIKE ?)
+                    """,
+                    arguments: [pattern, pattern, pattern, pattern, pattern, pattern, pattern]
+                )
+            } else {
+                query = query.filter(
+                    LogEntry.Columns.url.like(pattern) ||
+                    LogEntry.Columns.host.like(pattern) ||
+                    LogEntry.Columns.method.like(pattern) ||
+                    LogEntry.Columns.statusCode.like(pattern) ||
+                    LogEntry.Columns.processName.like(pattern)
+                )
+            }
         }
         if let host {
             query = query.filter(LogEntry.Columns.host == host)

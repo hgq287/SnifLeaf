@@ -2,7 +2,7 @@
 //  CaptureMode.swift
 //  Shared
 //
-//  Capture mode models, built-in app presets, and local capture spec formatting.
+//  Capture mode models, data-driven app presets, and local capture spec formatting.
 //
 
 import Foundation
@@ -33,26 +33,51 @@ public enum CaptureModeKind: String, CaseIterable, Identifiable, Codable, Sendab
     }
 }
 
-/// Built-in target presets for common developer tools.
+/// Built-in or user-supplied target preset for a developer tool.
 public struct AppCapturePreset: Identifiable, Equatable, Codable, Sendable {
     public let id: String
     public let name: String
     public let primaryExecutables: [String]
     public let childExecutables: [String]
     public let summary: String
+    public let cliCommand: String?
+    public let cliEnvVars: [String]
+    public let defaultAllowedHosts: [String]
 
     public init(
         id: String,
         name: String,
         primaryExecutables: [String],
         childExecutables: [String],
-        summary: String
+        summary: String,
+        cliCommand: String? = nil,
+        cliEnvVars: [String] = [],
+        defaultAllowedHosts: [String] = []
     ) {
         self.id = id
         self.name = name
         self.primaryExecutables = primaryExecutables
         self.childExecutables = childExecutables
         self.summary = summary
+        self.cliCommand = cliCommand
+        self.cliEnvVars = cliEnvVars
+        self.defaultAllowedHosts = defaultAllowedHosts
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, primaryExecutables, childExecutables, summary, cliCommand, cliEnvVars, defaultAllowedHosts
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        primaryExecutables = try c.decode([String].self, forKey: .primaryExecutables)
+        childExecutables = try c.decodeIfPresent([String].self, forKey: .childExecutables) ?? []
+        summary = try c.decodeIfPresent(String.self, forKey: .summary) ?? ""
+        cliCommand = try c.decodeIfPresent(String.self, forKey: .cliCommand)
+        cliEnvVars = try c.decodeIfPresent([String].self, forKey: .cliEnvVars) ?? []
+        defaultAllowedHosts = try c.decodeIfPresent([String].self, forKey: .defaultAllowedHosts) ?? []
     }
 
     public static let cursor = AppCapturePreset(
@@ -66,7 +91,17 @@ public struct AppCapturePreset: Identifiable, Equatable, Codable, Sendable {
             "Cursor Helper (GPU)",
             "node",
         ],
-        summary: "Cursor editor and its helper or Node.js child processes."
+        summary: "Cursor editor and its helper or Node.js child processes.",
+        defaultAllowedHosts: [
+            "api2.cursor.sh",
+            "api3.cursor.sh",
+            "api.cursor.sh",
+            "repo42.cursor.sh",
+            "downloads.cursor.com",
+            "api.openai.com",
+            "api.anthropic.com",
+            "api.github.com",
+        ]
     )
 
     public static let claudeCode = AppCapturePreset(
@@ -74,7 +109,16 @@ public struct AppCapturePreset: Identifiable, Equatable, Codable, Sendable {
         name: "Claude Code",
         primaryExecutables: ["claude"],
         childExecutables: ["node"],
-        summary: "Claude Code CLI process and Node.js runtime."
+        summary: "Claude Code CLI process and Node.js runtime.",
+        cliCommand: "claude",
+        cliEnvVars: ["HTTPS_PROXY", "HTTP_PROXY", "NODE_EXTRA_CA_CERTS"],
+        defaultAllowedHosts: [
+            "api.anthropic.com",
+            "statsig.anthropic.com",
+            "sentry.io",
+            "api.github.com",
+            "registry.npmjs.org",
+        ]
     )
 
     public static let codex = AppCapturePreset(
@@ -82,14 +126,81 @@ public struct AppCapturePreset: Identifiable, Equatable, Codable, Sendable {
         name: "Codex",
         primaryExecutables: ["codex"],
         childExecutables: ["node"],
-        summary: "Codex CLI process and Node.js helpers."
+        summary: "Codex CLI process and Node.js helpers.",
+        cliCommand: "codex",
+        cliEnvVars: ["HTTPS_PROXY", "HTTP_PROXY", "CODEX_CA_CERTIFICATE"],
+        defaultAllowedHosts: [
+            "api.openai.com",
+            "chatgpt.com",
+            "auth.openai.com",
+            "api.github.com",
+            "registry.npmjs.org",
+        ]
     )
 
-    public static let builtIn: [AppCapturePreset] = [
+    public static var builtIn: [AppCapturePreset] {
+        AppPresetCatalog.load()
+    }
+
+    public static let fallbackBuiltIn: [AppCapturePreset] = [
         .cursor,
         .claudeCode,
         .codex,
     ]
+}
+
+public struct AppPresetCatalogFile: Codable, Equatable, Sendable {
+    public let version: Int
+    public let presets: [AppCapturePreset]
+
+    public init(version: Int = 1, presets: [AppCapturePreset]) {
+        self.version = version
+        self.presets = presets
+    }
+}
+
+private final class SharedBundleToken {}
+
+public enum AppPresetCatalog {
+    public static func defaultOverrideURL() -> URL {
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support", isDirectory: true)
+        return appSupport
+            .appendingPathComponent("SnifLeaf", isDirectory: true)
+            .appendingPathComponent("app-presets.json")
+    }
+
+    public static func load(overrideURL: URL? = defaultOverrideURL()) -> [AppCapturePreset] {
+        if let overrideURL,
+           FileManager.default.fileExists(atPath: overrideURL.path),
+           let data = try? Data(contentsOf: overrideURL),
+           let decoded = try? decodePresets(from: data),
+           !decoded.isEmpty {
+            return decoded
+        }
+        return bundledOrFallback()
+    }
+
+    public static func decodePresets(from data: Data) throws -> [AppCapturePreset] {
+        let decoder = JSONDecoder()
+        if let wrapped = try? decoder.decode(AppPresetCatalogFile.self, from: data) {
+            return wrapped.presets
+        }
+        return try decoder.decode([AppCapturePreset].self, from: data)
+    }
+
+    public static func bundledOrFallback() -> [AppCapturePreset] {
+        for bundle in [Bundle(for: SharedBundleToken.self), Bundle.main] {
+            if let url = bundle.url(forResource: "app-presets", withExtension: "json", subdirectory: "Rules")
+                ?? bundle.url(forResource: "app-presets", withExtension: "json"),
+               let data = try? Data(contentsOf: url),
+               let decoded = try? decodePresets(from: data),
+               !decoded.isEmpty {
+                return decoded
+            }
+        }
+        return AppCapturePreset.fallbackBuiltIn
+    }
 }
 
 /// One running app or process discovered on macOS.

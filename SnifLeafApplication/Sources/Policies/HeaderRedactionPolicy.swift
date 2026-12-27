@@ -61,7 +61,9 @@ public struct HeaderRedactionPolicy: Sendable {
             responseBodyContent: log.responseBodyContent,
             trafficCategory: log.trafficCategory,
             processName: log.processName,
-            processId: log.processId
+            processId: log.processId,
+            secretFindingsCount: log.secretFindingsCount,
+            secretFindings: log.secretFindings
         )
     }
 

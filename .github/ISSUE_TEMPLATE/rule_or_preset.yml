@@ -1,0 +1,23 @@
+name: New Rule or App Preset
+description: Propose a new category rule, app capture preset, or secret detection rule
+title: "[Catalog]: "
+labels: ["catalog"]
+body:
+  - type: dropdown
+    id: catalog-type
+    attributes:
+      label: Which catalog file?
+      options:
+        - Resources/Rules/app-presets.json
+        - Resources/Rules/category-rules.json
+        - Resources/Rules/secret-rules.json
+    validations:
+      required: true
+  - type: textarea
+    id: json-entry
+    attributes:
+      label: Proposed JSON entry
+      description: Include fake synthetic positiveExamples and negativeExamples for secret rules. Never paste real credentials.
+      render: json
+    validations:
+      required: true

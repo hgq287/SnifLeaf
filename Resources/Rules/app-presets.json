@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "presets": [
+    {
+      "id": "cursor",
+      "name": "Cursor",
+      "primaryExecutables": [
+        "Cursor"
+      ],
+      "childExecutables": [
+        "Cursor Helper",
+        "Cursor Helper (Renderer)",
+        "Cursor Helper (Plugin)",
+        "Cursor Helper (GPU)",
+        "node"
+      ],
+      "summary": "Cursor editor and its helper or Node.js child processes.",
+      "defaultAllowedHosts": [
+        "api2.cursor.sh",
+        "api3.cursor.sh",
+        "api.cursor.sh",
+        "repo42.cursor.sh",
+        "downloads.cursor.com",
+        "api.openai.com",
+        "api.anthropic.com",
+        "api.github.com"
+      ]
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "primaryExecutables": [
+        "claude"
+      ],
+      "childExecutables": [
+        "node"
+      ],
+      "summary": "Claude Code CLI process and Node.js runtime.",
+      "cliCommand": "claude",
+      "cliEnvVars": [
+        "HTTPS_PROXY",
+        "HTTP_PROXY",
+        "NODE_EXTRA_CA_CERTS"
+      ],
+      "defaultAllowedHosts": [
+        "api.anthropic.com",
+        "statsig.anthropic.com",
+        "sentry.io",
+        "api.github.com",
+        "registry.npmjs.org"
+      ]
+    },
+    {
+      "id": "codex",
+      "name": "Codex",
+      "primaryExecutables": [
+        "codex"
+      ],
+      "childExecutables": [
+        "node"
+      ],
+      "summary": "Codex CLI process and Node.js helpers.",
+      "cliCommand": "codex",
+      "cliEnvVars": [
+        "HTTPS_PROXY",
+        "HTTP_PROXY",
+        "CODEX_CA_CERTIFICATE"
+      ],
+      "defaultAllowedHosts": [
+        "api.openai.com",
+        "chatgpt.com",
+        "auth.openai.com",
+        "api.github.com",
+        "registry.npmjs.org"
+      ]
+    }
+  ]
+}

@@ -176,3 +176,26 @@ extension PageEmptyState where Actions == EmptyView {
         self.init(symbol: symbol, title: title, message: message, actions: { EmptyView() })
     }
 }
+
+extension View {
+    /// Plain text field on the input surface, with a hairline border.
+    /// Used instead of the system rounded border so fields match the rest of the app.
+    func snifleafField(monospaced: Bool = false) -> some View {
+        modifier(SnifLeafFieldModifier(monospaced: monospaced))
+    }
+}
+
+private struct SnifLeafFieldModifier: ViewModifier {
+    var monospaced: Bool
+    @Environment(\.theme) private var theme
+
+    func body(content: Content) -> some View {
+        content
+            .textFieldStyle(.plain)
+            .font(.system(size: 12, design: monospaced ? .monospaced : .default))
+            .padding(.horizontal, 8)
+            .frame(height: 26)
+            .background(theme.bgInput, in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(theme.lineStrong, lineWidth: 1))
+    }
+}

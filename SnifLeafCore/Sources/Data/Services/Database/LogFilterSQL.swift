@@ -2,7 +2,7 @@
 //  LogFilterSQL.swift
 //  SnifLeafCore
 //
-//  Turns the method and status chips into one SQL WHERE condition.
+//  Turns the method, status, source app, and secret chips into one SQL WHERE condition.
 //
 
 import Foundation
@@ -29,6 +29,7 @@ public enum LogFilterSQL {
     static let methodColumn = "\"method\""
     static let statusColumn = "\"statusCode\""
     static let processNameColumn = "\"processName\""
+    static let secretFindingsCountColumn = "\"secretFindingsCount\""
 
     /// The condition for the filter, or nil when no chip is on and nothing should be filtered.
     public static func clause(for filter: LogQueryFilter) -> Clause? {
@@ -46,6 +47,9 @@ public enum LogFilterSQL {
         if let app = processNameClause(filter.normalizedProcessName) {
             parts.append(app.sql)
             arguments += app.arguments
+        }
+        if filter.hasSecrets {
+            parts.append("\(secretFindingsCountColumn) > 0")
         }
         guard !parts.isEmpty else { return nil }
         return Clause(sql: parts.joined(separator: " AND "), arguments: arguments)

@@ -57,6 +57,16 @@ enum AppConfig {
         appSupportDirectory.appendingPathComponent("category-rules.json")
     }
 
+    /// Optional user-defined secret detection rules JSON file.
+    static var secretRulesURL: URL {
+        appSupportDirectory.appendingPathComponent("secret-rules.json")
+    }
+
+    /// Per-app allowed hosts policy JSON file.
+    static var allowedHostsURL: URL {
+        appSupportDirectory.appendingPathComponent("allowed-hosts.json")
+    }
+
     /// Legacy sandboxed container DB path from earlier builds (read-only reference).
     static var legacySandboxedDatabaseURL: URL {
         FileManager.default.homeDirectoryForCurrentUser

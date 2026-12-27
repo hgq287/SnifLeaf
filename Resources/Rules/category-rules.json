@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "name": "GraphQL endpoint",
+      "pathContains": "/graphql",
+      "category": "GraphQL"
+    },
+    {
+      "name": "OAuth endpoint",
+      "pathContains": "/oauth",
+      "category": "Auth"
+    },
+    {
+      "name": "Login endpoint",
+      "pathContains": "/login",
+      "category": "Auth"
+    },
+    {
+      "name": "Auth path",
+      "pathContains": "/auth",
+      "category": "Auth"
+    },
+    {
+      "name": "Token endpoint",
+      "pathContains": "/token",
+      "category": "Auth"
+    },
+    {
+      "name": "WebSocket path",
+      "pathContains": "/socket",
+      "category": "WebSocket"
+    },
+    {
+      "name": "WebSocket URL",
+      "urlContains": "ws://",
+      "category": "WebSocket"
+    },
+    {
+      "name": "Secure WebSocket URL",
+      "urlContains": "wss://",
+      "category": "WebSocket"
+    },
+    {
+      "name": "Video path",
+      "urlContains": "video",
+      "category": "Video Streaming"
+    },
+    {
+      "name": "Video content type",
+      "contentTypeContains": "video/",
+      "category": "Video Streaming"
+    },
+    {
+      "name": "Audio content type",
+      "contentTypeContains": "audio/",
+      "category": "Media"
+    },
+    {
+      "name": "Image content type",
+      "contentTypeContains": "image/",
+      "category": "Media"
+    },
+    {
+      "name": "Analytics host",
+      "hostContains": "analytics",
+      "category": "Analytics"
+    },
+    {
+      "name": "Telemetry path",
+      "pathContains": "/telemetry",
+      "category": "Analytics"
+    },
+    {
+      "name": "Metrics path",
+      "pathContains": "/metrics",
+      "category": "Analytics"
+    },
+    {
+      "name": "Static assets",
+      "pathContains": "/static/",
+      "category": "Static"
+    },
+    {
+      "name": "Assets path",
+      "pathContains": "/assets/",
+      "category": "Static"
+    },
+    {
+      "name": "Email IMAP",
+      "urlContains": "imap",
+      "category": "Email"
+    },
+    {
+      "name": "Calendar CalDAV",
+      "urlContains": "caldav",
+      "category": "Calendars"
+    },
+    {
+      "name": "Chat service",
+      "urlContains": "chime",
+      "category": "Call/Chat"
+    },
+    {
+      "name": "News",
+      "urlContains": "news",
+      "category": "News & Information"
+    },
+    {
+      "name": "JSON API",
+      "contentTypeContains": "application/json",
+      "category": "API"
+    },
+    {
+      "name": "API path",
+      "pathContains": "/api/",
+      "category": "API"
+    },
+    {
+      "name": "API host",
+      "hostContains": "api.",
+      "category": "API"
+    }
+  ]
+}

@@ -28,8 +28,31 @@ public struct LogEntry: Codable, Identifiable, Equatable {
     public var trafficCategory: TrafficCategory
     public let processName: String?
     public let processId: Int?
+    public let secretFindingsCount: Int
+    public let secretFindingsJSON: String?
 
-    public init(id: Int64? = nil, timestamp: Date, method: String, url: String, host: String, path: String?, queryParams: String?, requestSize: Int, responseSize: Int, statusCode: Int, latency: Double, requestHeaders: String?, responseHeaders: String?, requestBodyContent: Data?, responseBodyContent: Data?, trafficCategory: TrafficCategory, processName: String? = nil, processId: Int? = nil) {
+    public init(
+        id: Int64? = nil,
+        timestamp: Date,
+        method: String,
+        url: String,
+        host: String,
+        path: String?,
+        queryParams: String?,
+        requestSize: Int,
+        responseSize: Int,
+        statusCode: Int,
+        latency: Double,
+        requestHeaders: String?,
+        responseHeaders: String?,
+        requestBodyContent: Data?,
+        responseBodyContent: Data?,
+        trafficCategory: TrafficCategory,
+        processName: String? = nil,
+        processId: Int? = nil,
+        secretFindingsCount: Int = 0,
+        secretFindingsJSON: String? = nil
+    ) {
         self.id = id
         self.timestamp = timestamp
         self.method = method
@@ -48,8 +71,10 @@ public struct LogEntry: Codable, Identifiable, Equatable {
         self.trafficCategory = trafficCategory
         self.processName = processName
         self.processId = processId
+        self.secretFindingsCount = secretFindingsCount
+        self.secretFindingsJSON = secretFindingsJSON
     }
-    
+
     private enum CodingKeys: String, CodingKey {
         case id, timestamp, method, url, host, path, queryParams, requestSize, responseSize, statusCode, latency
         case requestHeaders
@@ -59,12 +84,14 @@ public struct LogEntry: Codable, Identifiable, Equatable {
         case trafficCategory
         case processName
         case processId
+        case secretFindingsCount
+        case secretFindingsJSON
     }
 
     // MARK: - Init from Decoder
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        
+
         id = try container.decodeIfPresent(Int64.self, forKey: .id)
         timestamp = try container.decode(Date.self, forKey: .timestamp)
         method = try container.decode(String.self, forKey: .method)
@@ -88,7 +115,7 @@ public struct LogEntry: Codable, Identifiable, Equatable {
         } else {
             requestBodyContent = nil
         }
-        
+
         if let bodyString = try container.decodeIfPresent(String.self, forKey: .responseBodyContent) {
             if let data = Data(base64Encoded: bodyString) {
                 responseBodyContent = data
@@ -98,11 +125,13 @@ public struct LogEntry: Codable, Identifiable, Equatable {
         } else {
             responseBodyContent = nil
         }
-        
+
         let categoryString = try container.decode(String.self, forKey: .trafficCategory)
         trafficCategory = TrafficCategory.fromString(categoryString)
         processName = try container.decodeIfPresent(String.self, forKey: .processName)
         processId = try container.decodeIfPresent(Int.self, forKey: .processId)
+        secretFindingsCount = try container.decodeIfPresent(Int.self, forKey: .secretFindingsCount) ?? 0
+        secretFindingsJSON = try container.decodeIfPresent(String.self, forKey: .secretFindingsJSON)
     }
 }
 
@@ -131,8 +160,10 @@ extension LogEntry: FetchableRecord, MutablePersistableRecord {
         static let trafficCategory = Column("traffic_category")
         static let processName = Column("processName")
         static let processId = Column("processId")
+        static let secretFindingsCount = Column("secretFindingsCount")
+        static let secretFindingsJSON = Column("secretFindingsJSON")
     }
-    
+
     // MARK: - init
     public init(row: Row) throws {
         id = row[Columns.id]
@@ -153,6 +184,8 @@ extension LogEntry: FetchableRecord, MutablePersistableRecord {
         trafficCategory = TrafficCategory.fromString(row[Columns.trafficCategory])
         processName = row.hasColumn(Columns.processName.name) ? row[Columns.processName] : nil
         processId = row.hasColumn(Columns.processId.name) ? row[Columns.processId] : nil
+        secretFindingsCount = row.hasColumn(Columns.secretFindingsCount.name) ? (row[Columns.secretFindingsCount] ?? 0) : 0
+        secretFindingsJSON = row.hasColumn(Columns.secretFindingsJSON.name) ? row[Columns.secretFindingsJSON] : nil
     }
 
     // MARK: - encode
@@ -175,8 +208,10 @@ extension LogEntry: FetchableRecord, MutablePersistableRecord {
         container[Columns.trafficCategory] = trafficCategory.rawValue
         container[Columns.processName] = processName
         container[Columns.processId] = processId
+        container[Columns.secretFindingsCount] = secretFindingsCount
+        container[Columns.secretFindingsJSON] = secretFindingsJSON
     }
-    
+
     // Update auto-incremented id upon successful insertion
     mutating public func didInsert(_ inserted: InsertionSuccess) {
         id = inserted.rowID
@@ -186,7 +221,16 @@ extension LogEntry: FetchableRecord, MutablePersistableRecord {
 // MARK: - Domain conversion
 extension LogEntry {
     public func toDomain() -> SnifLeafDomain.LogEntry {
-        SnifLeafDomain.LogEntry(
+        let decodedFindings: [SecretFinding]
+        if let json = secretFindingsJSON,
+           let data = json.data(using: .utf8),
+           let items = try? JSONDecoder().decode([SecretFinding].self, from: data) {
+            decodedFindings = items
+        } else {
+            decodedFindings = []
+        }
+
+        return SnifLeafDomain.LogEntry(
             id: id,
             timestamp: timestamp,
             method: method,
@@ -204,11 +248,22 @@ extension LogEntry {
             responseBodyContent: responseBodyContent,
             trafficCategory: trafficCategory,
             processName: processName,
-            processId: processId
+            processId: processId,
+            secretFindingsCount: max(secretFindingsCount, decodedFindings.count),
+            secretFindings: decodedFindings
         )
     }
 
     public init(from domain: SnifLeafDomain.LogEntry) {
+        let encodedJSON: String?
+        if !domain.secretFindings.isEmpty,
+           let data = try? JSONEncoder().encode(domain.secretFindings),
+           let str = String(data: data, encoding: .utf8) {
+            encodedJSON = str
+        } else {
+            encodedJSON = nil
+        }
+
         self.init(
             id: domain.id,
             timestamp: domain.timestamp,
@@ -227,7 +282,9 @@ extension LogEntry {
             responseBodyContent: domain.responseBodyContent,
             trafficCategory: domain.trafficCategory,
             processName: domain.processName,
-            processId: domain.processId
+            processId: domain.processId,
+            secretFindingsCount: max(domain.secretFindingsCount, domain.secretFindings.count),
+            secretFindingsJSON: encodedJSON
         )
     }
 }

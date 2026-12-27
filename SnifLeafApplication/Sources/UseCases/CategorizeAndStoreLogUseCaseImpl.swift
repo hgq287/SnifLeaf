@@ -10,15 +10,18 @@ public final class CategorizeAndStoreLogUseCaseImpl: CategorizeAndStoreLogUseCas
     private let writer: LogEntryWriter
     private let policy: TrafficCategorizationPolicy
     private let redactionPolicy: HeaderRedactionPolicy
+    private let secretRedactionPolicy: SecretRedactionPolicy
 
     public init(
         writer: LogEntryWriter,
         policy: TrafficCategorizationPolicy = TrafficCategorizationPolicy(),
-        redactionPolicy: HeaderRedactionPolicy = HeaderRedactionPolicy()
+        redactionPolicy: HeaderRedactionPolicy = HeaderRedactionPolicy(),
+        secretRedactionPolicy: SecretRedactionPolicy = SecretRedactionPolicy()
     ) {
         self.writer = writer
         self.policy = policy
         self.redactionPolicy = redactionPolicy
+        self.secretRedactionPolicy = secretRedactionPolicy
     }
 
     public func execute(_ log: LogEntry) async throws {
@@ -33,8 +36,11 @@ public final class CategorizeAndStoreLogUseCaseImpl: CategorizeAndStoreLogUseCas
     }
 
     private func prepare(_ log: LogEntry) -> LogEntry {
-        var categorized = redactionPolicy.apply(to: log)
-        categorized.trafficCategory = policy.category(for: categorized)
-        return categorized
+        // Order matters: header redaction first, then secret scan and redaction,
+        // then categorization before saving to SQLite.
+        let headerRedacted = redactionPolicy.apply(to: log)
+        var secretChecked = secretRedactionPolicy.apply(to: headerRedacted)
+        secretChecked.trafficCategory = policy.category(for: secretChecked)
+        return secretChecked
     }
 }

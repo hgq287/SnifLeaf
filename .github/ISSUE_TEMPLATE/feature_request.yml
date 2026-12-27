@@ -1,0 +1,19 @@
+name: Feature Request
+description: Suggest a new capability or improvement for SnifLeaf
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or workflow
+      description: Describe the workflow you want SnifLeaf to support.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Share how you would expect this to work in the app.
+    validations:
+      required: false

@@ -56,12 +56,15 @@ struct ExportLogsSheet: View {
                         .frame(width: 72, alignment: .leading)
                     Picker("Requests", selection: $scope) {
                         Text("This request").tag(LogExportScope.selected)
-                        Text("\(visibleCount) shown").tag(LogExportScope.visible)
+                        Text("\(visibleCount) shown").monospacedDigit().tag(LogExportScope.visible)
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
                 }
             }
+            .padding(12)
+            .background(theme.bgCard, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.line, lineWidth: 1))
 
             HStack(spacing: 8) {
                 Image(systemName: "lock.shield")
@@ -95,7 +98,7 @@ struct ExportLogsSheet: View {
         }
         .padding(20)
         .frame(width: 440)
-        .background(theme.bgWindow)
+        .background(theme.bgRaised)
     }
 
     private func runExport() {
@@ -113,7 +116,7 @@ struct ExportLogsSheet: View {
             let panel = NSSavePanel()
             panel.canCreateDirectories = true
             panel.nameFieldStringValue = defaultFileName()
-            panel.allowedContentTypes = format == .json ? [.json] : [.shellScript, .plainText]
+            panel.allowedContentTypes = (format == .json || format == .har) ? [.json] : [.shellScript, .plainText]
 
             let response = panel.runModal()
             guard response == .OK, let destination = panel.url else {
@@ -126,6 +129,8 @@ struct ExportLogsSheet: View {
                 switch format {
                 case .json:
                     output = try LogExportFormatter.jsonString(for: entries)
+                case .har:
+                    output = try HARFormatter.harJSONString(for: entries)
                 case .curl:
                     output = entries.count == 1
                         ? LogExportFormatter.curlCommand(for: entries[0]) + "\n"

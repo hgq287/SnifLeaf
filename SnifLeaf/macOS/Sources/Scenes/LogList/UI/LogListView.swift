@@ -7,6 +7,7 @@
 
 import SwiftUI
 import AppKit
+import UniformTypeIdentifiers
 import Shared
 import SnifLeafDomain
 
@@ -26,15 +27,25 @@ struct LogListView: View {
     @AppStorage(InspectorStorageKey.hidden) private var isInspectorHidden = false
 
     @State private var exportTargetLog: SnifLeafDomain.LogEntry?
+    @State private var replayTarget: ReplaySheetTarget?
+    @State private var compareTargetLog: SnifLeafDomain.LogEntry?
     @State private var pendingDeleteLog: SnifLeafDomain.LogEntry?
     @State private var copyToastText: String?
+
+    private struct ReplaySheetTarget: Identifiable {
+        let id = UUID()
+        let log: SnifLeafDomain.LogEntry
+        let isDuplicate: Bool
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             LogListHeaderView(
                 logListInteractor: logListInteractor,
                 focus: $focus,
-                onMoveToTable: moveFocusToTable
+                onMoveToTable: moveFocusToTable,
+                onSaveSession: saveSessionArchive,
+                onOpenSession: openSessionArchive
             )
             .frame(maxWidth: .infinity)
 
@@ -66,7 +77,10 @@ struct LogListView: View {
                                 tab: $inspectorTab,
                                 onCopyAsCurl: { copyAsCurl(log) },
                                 onExport: { exportTargetLog = log },
-                                onDelete: { pendingDeleteLog = log }
+                                onDelete: { pendingDeleteLog = log },
+                                onReplay: { replayTarget = ReplaySheetTarget(log: log, isDuplicate: false) },
+                                onDuplicate: { replayTarget = ReplaySheetTarget(log: log, isDuplicate: true) },
+                                onCompare: { compareTargetLog = log }
                             )
                         } else {
                             EmptyDetailView()
@@ -106,6 +120,34 @@ struct LogListView: View {
             } else {
                 selectedFullLog = summary
             }
+        }
+        .onChange(of: logListInteractor.focusedLogID) { _, newID in
+            guard let targetID = newID else { return }
+            logListInteractor.focusedLogID = nil
+            Task { @MainActor in
+                if let match = logListInteractor.logs.first(where: { $0.id == targetID }) {
+                    selectedLog = match
+                } else if let full = await logListInteractor.loadFullEntry(id: targetID) {
+                    selectedLog = full
+                    selectedFullLog = full
+                }
+            }
+        }
+        .sheet(item: $replayTarget) { target in
+            ReplayRequestSheet(
+                log: target.log,
+                isDuplicate: target.isDuplicate,
+                onSaveLog: { entry in
+                    await logListInteractor.saveReplayedLog(entry)
+                }
+            )
+        }
+        .sheet(item: $compareTargetLog) { leftLog in
+            RequestDiffView(
+                left: leftLog,
+                candidates: logListInteractor.logs,
+                loadFullEntry: { id in await logListInteractor.loadFullEntry(id: id) }
+            )
         }
         .sheet(item: $exportTargetLog) { target in
             ExportLogsSheet(
@@ -219,6 +261,61 @@ struct LogListView: View {
             copyToastText = "Copied cURL command for \(full.method) \(full.path ?? full.url)"
             try? await Task.sleep(nanoseconds: 2_500_000_000)
             if copyToastText?.contains(full.method) == true {
+                copyToastText = nil
+            }
+        }
+    }
+
+    private func saveSessionArchive() {
+        Task { @MainActor in
+            let ids = logListInteractor.logs.compactMap { $0.id }
+            guard !ids.isEmpty else {
+                showToast("No requests loaded to save.")
+                return
+            }
+            let full = await logListInteractor.loadFullEntries(ids: ids)
+            let entries = full.isEmpty ? logListInteractor.logs : full
+            let panel = NSSavePanel()
+            panel.canCreateDirectories = true
+            let formatter = DateFormatter()
+            formatter.dateFormat = "yyyyMMdd-HHmmss"
+            panel.nameFieldStringValue = "session-\(formatter.string(from: Date())).\(SessionArchiveService.fileExtension)"
+            panel.allowedContentTypes = [.json]
+            guard panel.runModal() == .OK, let url = panel.url else { return }
+            do {
+                let data = try SessionArchiveService.encode(entries)
+                try data.write(to: url, options: .atomic)
+                showToast("Saved \(entries.count) requests to \(url.lastPathComponent)")
+            } catch {
+                showToast("Could not save session: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func openSessionArchive() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [.json]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task { @MainActor in
+            do {
+                let data = try Data(contentsOf: url)
+                let archive = try SessionArchiveService.decode(from: data)
+                let imported = try await logListInteractor.importSessionEntries(archive.entries)
+                showToast("Imported \(imported) requests from \(url.lastPathComponent)")
+            } catch {
+                showToast("Could not open session: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func showToast(_ message: String) {
+        copyToastText = message
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            if copyToastText == message {
                 copyToastText = nil
             }
         }

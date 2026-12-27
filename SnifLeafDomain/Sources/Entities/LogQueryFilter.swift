@@ -2,9 +2,8 @@
 //  LogQueryFilter.swift
 //  SnifLeafDomain
 //
-//  The method, status, and source app filters of the log list, as plain typed values.
-//  Each case stands for a fixed value in the database, so no text typed in
-//  the UI ever ends up in the SQL.
+//  The method, status, source app, secret, and body search filters of the log list,
+//  as plain typed values. No text typed in the UI ever ends up in the SQL.
 //
 
 import Foundation
@@ -56,7 +55,7 @@ public enum LogStatusClass: Int, CaseIterable, Sendable, Hashable {
     }
 }
 
-/// The method, status, and source app filters that are turned on.
+/// The method, status, source app, secret, and body search options that are turned on.
 ///
 /// Chips in the same group are joined with OR: GET and POST shows both.
 /// Separate groups are joined with AND: GET with 4xx shows only GET requests that failed.
@@ -65,15 +64,21 @@ public struct LogQueryFilter: Equatable, Sendable {
     public var methods: Set<LogMethodFilter>
     public var statusClasses: Set<LogStatusClass>
     public var processName: String?
+    public var hasSecrets: Bool
+    public var searchBodies: Bool
 
     public init(
         methods: Set<LogMethodFilter> = [],
         statusClasses: Set<LogStatusClass> = [],
-        processName: String? = nil
+        processName: String? = nil,
+        hasSecrets: Bool = false,
+        searchBodies: Bool = false
     ) {
         self.methods = methods
         self.statusClasses = statusClasses
         self.processName = processName
+        self.hasSecrets = hasSecrets
+        self.searchBodies = searchBodies
     }
 
     /// No filters turned on: every log shows.
@@ -88,7 +93,7 @@ public struct LogQueryFilter: Equatable, Sendable {
     }
 
     public var isEmpty: Bool {
-        methods.isEmpty && statusClasses.isEmpty && normalizedProcessName == nil
+        methods.isEmpty && statusClasses.isEmpty && normalizedProcessName == nil && !hasSecrets
     }
 
     /// Turns one method chip on or off.
@@ -102,7 +107,12 @@ public struct LogQueryFilter: Equatable, Sendable {
     }
 
     /// The same rules as the SQL, for logs that arrive live and are never read back from the database.
-    public func matches(method: String, statusCode: Int, processName: String? = nil) -> Bool {
+    public func matches(
+        method: String,
+        statusCode: Int,
+        processName: String? = nil,
+        secretFindingsCount: Int = 0
+    ) -> Bool {
         let methodOK = methods.isEmpty || methods.contains { $0.matches(method: method) }
         let statusOK = statusClasses.isEmpty || statusClasses.contains { $0.matches(statusCode: statusCode) }
         let appOK: Bool
@@ -111,6 +121,7 @@ public struct LogQueryFilter: Equatable, Sendable {
         } else {
             appOK = true
         }
-        return methodOK && statusOK && appOK
+        let secretsOK = !hasSecrets || secretFindingsCount > 0
+        return methodOK && statusOK && appOK && secretsOK
     }
 }

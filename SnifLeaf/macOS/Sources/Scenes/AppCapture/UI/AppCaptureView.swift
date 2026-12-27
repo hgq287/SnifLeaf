@@ -202,8 +202,7 @@ struct AppCaptureView: View {
                             .font(.system(size: 11))
                             .foregroundStyle(theme.text3)
                         TextField("/path/to/project", text: $cliWorkingDirectory)
-                            .textFieldStyle(.roundedBorder)
-                            .font(.system(size: 12, design: .monospaced))
+                            .snifleafField(monospaced: true)
                     }
 
                     VStack(alignment: .leading, spacing: 4) {
@@ -214,8 +213,7 @@ struct AppCaptureView: View {
                             cliPreset.defaultCommand.isEmpty ? "Leave blank for an interactive shell" : cliPreset.defaultCommand,
                             text: $cliCustomCommand
                         )
-                        .textFieldStyle(.roundedBorder)
-                        .font(.system(size: 12, design: .monospaced))
+                        .snifleafField(monospaced: true)
                     }
                 }
 
@@ -331,8 +329,7 @@ struct AppCaptureView: View {
                             .foregroundStyle(theme.text2)
                         Spacer()
                         TextField("Filter apps or PID", text: $appSearchText)
-                            .textFieldStyle(.roundedBorder)
-                            .font(.system(size: 11.5))
+                            .snifleafField()
                             .frame(width: 180)
                         Button {
                             appDiscovery.refresh()
@@ -363,8 +360,7 @@ struct AppCaptureView: View {
                 // Custom executable / PID input
                 HStack(spacing: 8) {
                     TextField("Add executable name or PID (for example curl or 4123)", text: $customExecutableInput)
-                        .textFieldStyle(.roundedBorder)
-                        .font(.system(size: 12, design: .monospaced))
+                        .snifleafField(monospaced: true)
                         .onSubmit { addCustomExecutable() }
                     Button("Add") {
                         addCustomExecutable()

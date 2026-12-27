@@ -16,6 +16,8 @@ struct LogListHeaderView: View {
     var focus: FocusState<LogListFocus?>.Binding
     /// Down arrow in the search field moves to the table and selects a row.
     var onMoveToTable: () -> Void
+    var onSaveSession: (() -> Void)? = nil
+    var onOpenSession: (() -> Void)? = nil
 
     @Environment(\.theme) private var theme
 
@@ -24,16 +26,20 @@ struct LogListHeaderView: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
                 searchField
+                bodiesToggle
                 separator
                 LogFilterChipsView(logListInteractor: logListInteractor)
                     .fixedSize()
                 Spacer(minLength: 8)
+                sessionMenu
                 clearButton
             }
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
                     searchField
+                    bodiesToggle
                     Spacer(minLength: 8)
+                    sessionMenu
                     clearButton
                 }
                 LogFilterChipsView(logListInteractor: logListInteractor)
@@ -102,6 +108,44 @@ struct LogListHeaderView: View {
             RoundedRectangle(cornerRadius: 6)
                 .strokeBorder(focus.wrappedValue == .search ? theme.lineFocus : theme.lineStrong, lineWidth: 1)
         )
+    }
+
+    private var bodiesToggle: some View {
+        Toggle(isOn: $logListInteractor.chipFilter.searchBodies) {
+            Text("Bodies")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(logListInteractor.chipFilter.searchBodies ? theme.text1 : theme.text2)
+        }
+        .toggleStyle(.checkbox)
+        .help("Also search inside request and response bodies")
+        .fixedSize()
+    }
+
+    @ViewBuilder
+    private var sessionMenu: some View {
+        if onSaveSession != nil || onOpenSession != nil {
+            Menu {
+                if let onSaveSession {
+                    Button {
+                        onSaveSession()
+                    } label: {
+                        Label("Save Session...", systemImage: "square.and.arrow.down")
+                    }
+                }
+                if let onOpenSession {
+                    Button {
+                        onOpenSession()
+                    } label: {
+                        Label("Open Session...", systemImage: "folder")
+                    }
+                }
+            } label: {
+                Label("Session", systemImage: "archivebox")
+                    .font(.system(size: 12))
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+        }
     }
 
     private var separator: some View {

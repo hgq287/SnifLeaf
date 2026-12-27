@@ -9,6 +9,7 @@
 
 import SwiftUI
 import AppKit
+import Shared
 import SnifLeafApplication
 
 struct SettingsView: View {
@@ -16,6 +17,7 @@ struct SettingsView: View {
     @AppStorage(AppearanceStorageKey.mode) private var appearance: AppearanceMode = .defaultMode
     @AppStorage(AppearanceStorageKey.highContrast) private var highContrast = false
     @AppStorage(HeaderRedactionPolicy.userDefaultsKey) private var redactSensitiveHeaders = true
+    @AppStorage(SecretRedactionPolicy.userDefaultsKey) private var redactSecretsBeforeSaving = true
     @AppStorage(RetentionStorageKey.maxAgeDays) private var retentionMaxAgeDays = AppConfig.defaultRetentionDays
     @AppStorage(RetentionStorageKey.maxRowCount) private var retentionMaxRowCount = AppConfig.defaultRetentionMaxRows
 
@@ -48,13 +50,25 @@ struct SettingsView: View {
                 }
 
                 SettingsGroup(title: "Privacy") {
-                    SettingsRow(label: "Redact sensitive headers", showsDivider: false) {
+                    SettingsRow(label: "Redact sensitive headers") {
                         VStack(alignment: .trailing, spacing: 4) {
                             Toggle("Redact sensitive headers", isOn: $redactSensitiveHeaders)
                                 .toggleStyle(.switch)
                                 .controlSize(.small)
                                 .labelsHidden()
                             Text("Replaces Authorization, Proxy-Authorization, Cookie, and Set-Cookie values with [redacted] before saving.")
+                                .font(.system(size: 11))
+                                .foregroundStyle(theme.text3)
+                                .multilineTextAlignment(.trailing)
+                        }
+                    }
+                    SettingsRow(label: "Redact secrets before saving", showsDivider: false) {
+                        VStack(alignment: .trailing, spacing: 4) {
+                            Toggle("Redact secrets before saving", isOn: $redactSecretsBeforeSaving)
+                                .toggleStyle(.switch)
+                                .controlSize(.small)
+                                .labelsHidden()
+                            Text("Scans URLs, headers, and bodies using secret-rules.json and replaces matched tokens with placeholders before writing to SQLite.")
                                 .font(.system(size: 11))
                                 .foregroundStyle(theme.text3)
                                 .multilineTextAlignment(.trailing)
@@ -100,6 +114,25 @@ struct SettingsView: View {
                     }
                 }
 
+
+                SettingsGroup(title: "Rules and Presets") {
+                    SettingsRow(label: "URL categories") {
+                        ruleFileControls(name: "category-rules.json", url: AppConfig.categoryRulesURL)
+                    }
+                    SettingsRow(label: "Secret rules") {
+                        ruleFileControls(name: "secret-rules.json", url: AppConfig.secretRulesURL)
+                    }
+                    SettingsRow(label: "App presets") {
+                        ruleFileControls(name: "app-presets.json", url: AppPresetCatalog.defaultOverrideURL())
+                    }
+                    SettingsRow(label: "Add or fix a rule", showsDivider: false) {
+                        Text("Rules are plain JSON files. Put a copy in Application Support, then send a pull request on GitHub.")
+                            .font(.system(size: 11))
+                            .foregroundStyle(theme.text3)
+                            .multilineTextAlignment(.trailing)
+                    }
+                }
+
                 SettingsGroup(title: "About SnifLeaf") {
                     SettingsRow(label: "Version") {
                         Text(AppVersionText.make(infoDictionary: Bundle.main.infoDictionary))
@@ -133,6 +166,35 @@ struct SettingsView: View {
             let removed = await appState.runRetentionCleanup()
             cleanupStatus = removed == 0 ? "Nothing to remove." : "Removed \(removed.formatted()) requests."
             isCleaningUp = false
+        }
+    }
+
+
+    private func ruleFileControls(name: String, url: URL) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(name)
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundStyle(theme.text2)
+                Text(FileManager.default.fileExists(atPath: url.path) ? "Custom file in Application Support" : "Using the bundled file")
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.text3)
+            }
+            Button("Show in Finder") {
+                revealRuleFile(url)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        }
+    }
+
+    private func revealRuleFile(_ url: URL) {
+        let folder = url.deletingLastPathComponent()
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        if FileManager.default.fileExists(atPath: url.path) {
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        } else {
+            NSWorkspace.shared.open(folder)
         }
     }
 

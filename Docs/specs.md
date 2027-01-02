@@ -70,7 +70,12 @@ Stage 6 moves the core data model, URL category rules engine, secret scanner and
 - `snifleaf-core/src/ffi.rs`, `snifleaf-core/include/snifleaf_core.h`, and `snifleaf-core/include/module.modulemap`: C ABI boundary with opaque handles (`SnifLeafEngineHandle`, `SnifLeafStoreHandle`), `catch_unwind` panic guards on every entrypoint, explicit `snifleaf_string_free` and handle free functions, and a uniform `{"ok": true, "data": ...}` / `{"ok": false, "error": "..."}` JSON envelope.
 
 ### Native Client Integration
-- **macOS (Swift / SwiftUI):** `Scripts/build-rust-core.sh` compiles `libsnifleaf_core.a` (single-arch or universal `arm64` + `x86_64`). `SnifLeafRustCore` imports `CSnifLeafCore` internally and exposes `RustTrafficEngine` and `RustLogStore`. `TrafficCategorizationPolicy`, `SecretScanner`, and `SecretRedactionPolicy` delegate to `RustTrafficEngine`, and `AppState` uses `RustLogStore` as its primary `LogEntryRepository` and `LogEntryWriter`.
+- **macOS (Swift / SwiftUI):** `scripts/build-rust-core.sh` compiles `libsnifleaf_core.a` (single-arch or universal `arm64` + `x86_64`). `SnifLeafRustCore` imports `CSnifLeafCore` internally and exposes `RustTrafficEngine` and `RustLogStore`. `TrafficCategorizationPolicy`, `SecretScanner`, and `SecretRedactionPolicy` delegate to `RustTrafficEngine`, and `AppState` uses `RustLogStore` as its primary `LogEntryRepository` and `LogEntryWriter`.
 - **Windows (WinUI 3 / C#):** load `snifleaf_core.dll` (built via `cdylib`) using P/Invoke against `snifleaf_core.h` and marshal UTF-8 JSON strings, freeing each returned pointer with `snifleaf_string_free`.
 - **Linux (GTK 4 / C or Rust):** link `libsnifleaf_core.so` or depend on the `snifleaf-core` `rlib` crate directly.
 - **Mobile viewers (iOS / Android):** link `libsnifleaf_core.a` via an XCFramework on iOS or expose `snifleaf_core.h` through a thin JNI/JNA wrapper on Android to inspect exported or synced SQLite databases with identical filtering and secret rules.
+
+### Capture Limits
+- `Vendors/snifleaf_inspector.py` skips static asset responses (images, fonts, JavaScript, CSS, and PDFs) to keep live capture fast and lightweight.
+- Request and response bodies larger than 100 KB are truncated to their first 100 KB with a trailing truncation marker so secret scanning still inspects the stored prefix.
+- Bundled `mitmproxy.app` (12.1.1) is x86_64 and runs under Rosetta 2 on Apple Silicon Macs.

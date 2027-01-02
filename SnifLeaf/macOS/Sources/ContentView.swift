@@ -27,7 +27,8 @@ struct ContentView: View {
                     selection: $selectedTab,
                     logList: appState.logListInteractor,
                     anomalies: appState.amomaliesInteractor,
-                    traffic: appState.trafficSummaryInteractor
+                    traffic: appState.trafficSummaryInteractor,
+                    secrets: appState.secretsInteractor
                 )
                 .frame(minWidth: 224, idealWidth: 224, maxWidth: 260)
                 .navigationTitle("SnifLeaf")
@@ -143,6 +144,14 @@ struct ContentView: View {
                 onShowApp: { appName in
                     appState.logListInteractor.setProcessFilter(appName)
                     selectedTab = .liveLogs
+                }
+            )
+        case .secrets:
+            SecretsView(
+                interactor: appState.secretsInteractor,
+                onInspectLog: { logID in
+                    selectedTab = .liveLogs
+                    appState.logListInteractor.focusedLogID = logID
                 }
             )
         case .benchmarks:

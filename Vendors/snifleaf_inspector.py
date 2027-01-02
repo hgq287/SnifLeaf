@@ -218,7 +218,8 @@ class SnifLeafInspector:
                     if len(request_content) <= 102400:
                         request_body_content = request_content.decode("utf-8")
                     else:
-                        request_body_content = f"[Content Truncated: {len(request_content)} bytes]"
+                        prefix = request_content[:102400].decode("utf-8", errors="replace")
+                        request_body_content = f"{prefix}\n[Content Truncated: {len(request_content)} bytes total]"
                 except UnicodeDecodeError:
                     request_body_content = base64.b64encode(request_content).decode("utf-8")
 
@@ -229,7 +230,8 @@ class SnifLeafInspector:
                     if len(response_content) <= 102400:
                         response_body_content = response_content.decode("utf-8")
                     else:
-                        response_body_content = f"[Content Truncated: {len(response_content)} bytes]"
+                        prefix = response_content[:102400].decode("utf-8", errors="replace")
+                        response_body_content = f"{prefix}\n[Content Truncated: {len(response_content)} bytes total]"
                 except UnicodeDecodeError:
                     response_body_content = base64.b64encode(response_content).decode("utf-8")
 

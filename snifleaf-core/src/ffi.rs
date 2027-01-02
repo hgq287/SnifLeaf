@@ -1,3 +1,4 @@
+use crate::model::LogEntryOriginal;
 use crate::category::CategoryEngine;
 use crate::model::{
     LogEntry, LogQueryFilter, LogQueryRequest, RetentionPolicy, SecretLocation,
@@ -606,6 +607,61 @@ pub unsafe extern "C" fn snifleaf_store_stats_json(
         }
         match (&*handle).store.stats() {
             Ok(stats) => ok_json(stats),
+            Err(e) => err_json(e.to_string()),
+        }
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn snifleaf_store_save_original_json(
+    handle: *const SnifLeafStoreHandle,
+    original_json: *const c_char,
+) -> *mut c_char {
+    run_json_ffi(|| {
+        if handle.is_null() {
+            return err_json("Store handle is null");
+        }
+        let raw = match read_c_str(original_json) {
+            Ok(s) => s,
+            Err(e) => return err_json(e),
+        };
+        let original: LogEntryOriginal = match serde_json::from_str(raw) {
+            Ok(o) => o,
+            Err(e) => return err_json(format!("Invalid LogEntryOriginal JSON: {e}")),
+        };
+        match (&*handle).store.save_original(&original) {
+            Ok(()) => ok_json(true),
+            Err(e) => err_json(e.to_string()),
+        }
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn snifleaf_store_fetch_original_json(
+    handle: *const SnifLeafStoreHandle,
+    log_entry_id: i64,
+) -> *mut c_char {
+    run_json_ffi(|| {
+        if handle.is_null() {
+            return err_json("Store handle is null");
+        }
+        match (&*handle).store.fetch_original(log_entry_id) {
+            Ok(found) => ok_json(found),
+            Err(e) => err_json(e.to_string()),
+        }
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn snifleaf_store_delete_all_originals_json(
+    handle: *const SnifLeafStoreHandle,
+) -> *mut c_char {
+    run_json_ffi(|| {
+        if handle.is_null() {
+            return err_json("Store handle is null");
+        }
+        match (&*handle).store.delete_all_originals() {
+            Ok(removed) => ok_json(removed),
             Err(e) => err_json(e.to_string()),
         }
     })

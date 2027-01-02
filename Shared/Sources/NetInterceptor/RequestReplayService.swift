@@ -27,7 +27,45 @@ public struct ReplayRequestDraft: Equatable, Sendable {
     public var headers: [ReplayHeaderItem]
     public var bodyText: String
     public var hadRedactedHeaders: Bool
+    public var hadRedactedURL: Bool
+    public var hadRedactedBody: Bool
     public var sourceProcessName: String?
+
+    /// True if any part of the captured request (URL, headers, or body) had masked secrets.
+    public var hasRedactedValues: Bool {
+        hadRedactedHeaders || hadRedactedURL || hadRedactedBody
+    }
+
+    /// Human-readable list of captured request parts that had masked secrets.
+    public var redactedLocations: [String] {
+        var parts: [String] = []
+        if hadRedactedURL { parts.append("URL") }
+        if hadRedactedHeaders { parts.append("headers") }
+        if hadRedactedBody { parts.append("request body") }
+        return parts
+    }
+
+    /// Live check over the current editable fields so warnings stay accurate while editing.
+    public var activeRedactedLocations: [String] {
+        var parts: [String] = []
+        if Self.containsRedactedPlaceholder(urlString) || hadRedactedURL && urlString == originalCapturedURL {
+            parts.append("URL")
+        }
+        if headers.contains(where: { Self.containsRedactedPlaceholder($0.value) }) {
+            parts.append("headers")
+        }
+        if Self.containsRedactedPlaceholder(bodyText) || hadRedactedBody && bodyText == originalCapturedBody {
+            parts.append("request body")
+        }
+        return parts
+    }
+
+    public static func containsRedactedPlaceholder(_ text: String) -> Bool {
+        text.lowercased().contains("[redacted")
+    }
+
+    private let originalCapturedURL: String
+    private let originalCapturedBody: String
 
     public static let hopByHopHeaders: Set<String> = [
         "content-length",
@@ -48,14 +86,20 @@ public struct ReplayRequestDraft: Equatable, Sendable {
         headers: [ReplayHeaderItem],
         bodyText: String,
         hadRedactedHeaders: Bool = false,
+        hadRedactedURL: Bool = false,
+        hadRedactedBody: Bool = false,
         sourceProcessName: String? = nil
     ) {
         self.method = method
         self.urlString = urlString
         self.headers = headers
         self.bodyText = bodyText
-        self.hadRedactedHeaders = hadRedactedHeaders
+        self.hadRedactedHeaders = hadRedactedHeaders || headers.contains(where: { Self.containsRedactedPlaceholder($0.value) })
+        self.hadRedactedURL = hadRedactedURL || Self.containsRedactedPlaceholder(urlString)
+        self.hadRedactedBody = hadRedactedBody || Self.containsRedactedPlaceholder(bodyText)
         self.sourceProcessName = sourceProcessName
+        self.originalCapturedURL = urlString
+        self.originalCapturedBody = bodyText
     }
 
     public init(from log: LogEntry) {
@@ -81,14 +125,30 @@ public struct ReplayRequestDraft: Equatable, Sendable {
                 parsedHeaders.append(ReplayHeaderItem(name: key, value: value))
             }
         }
-        self.headers = parsedHeaders
-        self.hadRedactedHeaders = sawRedacted
-
+        let decodedBody: String
         if let data = log.requestBodyContent, let text = String(data: data, encoding: .utf8) {
-            self.bodyText = text
+            decodedBody = text
         } else {
-            self.bodyText = ""
+            decodedBody = ""
         }
+
+        let findingLocations = Set(log.secretFindings.map(\.location))
+        let sawRedactedURL =
+            Self.containsRedactedPlaceholder(log.url)
+            || (log.queryParams.map { Self.containsRedactedPlaceholder($0) } ?? false)
+            || findingLocations.contains(.url)
+        let sawRedactedHeader = sawRedacted || findingLocations.contains(.requestHeader)
+        let sawRedactedBody =
+            Self.containsRedactedPlaceholder(decodedBody)
+            || findingLocations.contains(.requestBody)
+
+        self.headers = parsedHeaders
+        self.bodyText = decodedBody
+        self.hadRedactedHeaders = sawRedactedHeader
+        self.hadRedactedURL = sawRedactedURL
+        self.hadRedactedBody = sawRedactedBody
+        self.originalCapturedURL = log.url
+        self.originalCapturedBody = decodedBody
     }
 }
 

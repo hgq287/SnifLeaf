@@ -200,3 +200,35 @@ public struct RustStoreStats: Equatable, Decodable, Sendable {
     public let rowsWithSecrets: Int
     public let categoryCounts: [String: Int]
 }
+
+struct RustLogEntryOriginalDTO: Codable {
+    let logEntryId: Int64
+    let url: String
+    let requestHeaders: String?
+    let responseHeaders: String?
+    let requestBodyBase64: String?
+    let responseBodyBase64: String?
+    let savedAtMs: Int64
+
+    init(from orig: LogEntryOriginal) {
+        self.logEntryId = orig.logEntryId
+        self.url = orig.url
+        self.requestHeaders = orig.requestHeaders
+        self.responseHeaders = orig.responseHeaders
+        self.requestBodyBase64 = orig.requestBodyContent?.base64EncodedString()
+        self.responseBodyBase64 = orig.responseBodyContent?.base64EncodedString()
+        self.savedAtMs = Int64((orig.savedAt.timeIntervalSince1970 * 1000.0).rounded())
+    }
+
+    func toDomain() -> LogEntryOriginal {
+        LogEntryOriginal(
+            logEntryId: logEntryId,
+            url: url,
+            requestHeaders: requestHeaders,
+            responseHeaders: responseHeaders,
+            requestBodyContent: requestBodyBase64.flatMap { Data(base64Encoded: $0) },
+            responseBodyContent: responseBodyBase64.flatMap { Data(base64Encoded: $0) },
+            savedAt: Date(timeIntervalSince1970: Double(savedAtMs) / 1000.0)
+        )
+    }
+}

@@ -71,6 +71,15 @@ public protocol LogEntryRepository: AnyObject {
 
     /// Removes logs older than maxAgeDays or beyond maxRowCount. Returns how many rows were removed.
     func applyRetention(maxAgeDays: Int, maxRowCount: Int) async throws -> Int
+
+    /// Saves a local-only unredacted copy for one log entry.
+    func saveOriginal(_ original: LogEntryOriginal) async throws
+
+    /// Fetches the local-only unredacted copy for one log entry, if present.
+    func fetchOriginal(for logId: Int64) async throws -> LogEntryOriginal?
+
+    /// Deletes all local-only unredacted copies while keeping masked logs intact.
+    func deleteAllOriginals() async throws -> Int
 }
 
 public extension LogEntryRepository {
@@ -94,6 +103,9 @@ public extension LogEntryRepository {
     func deleteLogs(ids: [Int64]) async throws -> [LogEntry] { [] }
     func restoreLogs(_ logs: [LogEntry]) async throws {}
     func applyRetention(maxAgeDays: Int, maxRowCount: Int) async throws -> Int { 0 }
+    func saveOriginal(_ original: LogEntryOriginal) async throws {}
+    func fetchOriginal(for logId: Int64) async throws -> LogEntryOriginal? { nil }
+    func deleteAllOriginals() async throws -> Int { 0 }
     func fetchTopProcesses(limit: Int) async throws -> [ProcessLogCount] { [] }
 
     func fetchLogs(limit: Int, offset: Int, searchText: String, host: String?, sort: LogSortOrder) async throws -> [LogEntry] {

@@ -26,6 +26,7 @@ public class GRDBManager: ObservableObject {
 
     public var dbPool: DatabasePool!
     public private(set) var databaseURL: URL?
+    public private(set) var isReadOnly: Bool = false
     @Published public private(set) var startupError: String?
 
     /// Columns needed for list rows, excluding large request and response bodies.
@@ -52,12 +53,17 @@ public class GRDBManager: ObservableObject {
 
     private init() {}
 
-    public func openDatabase(databaseURL: URL) {
+    public func openDatabase(databaseURL: URL, readOnly: Bool = false) {
         self.databaseURL = databaseURL
+        self.isReadOnly = readOnly
         do {
-            let folder = databaseURL.deletingLastPathComponent()
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            dbPool = try DatabasePool(path: databaseURL.path)
+            if !readOnly {
+                let folder = databaseURL.deletingLastPathComponent()
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            }
+            var config = Configuration()
+            config.readonly = readOnly
+            dbPool = try DatabasePool(path: databaseURL.path, configuration: config)
             startupError = nil
         } catch {
             let message = "Could not open database at \(databaseURL.path): \(error.localizedDescription)"
@@ -68,6 +74,9 @@ public class GRDBManager: ObservableObject {
 
     @discardableResult
     public func migrateDatabase() -> Error? {
+        if isReadOnly {
+            return nil
+        }
         guard let dbPool else {
             let message = startupError ?? "Database is not open."
             startupError = message
@@ -97,11 +106,8 @@ public class GRDBManager: ObservableObject {
     private var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
 
-        // Only Debug builds may recreate the database when the schema changes.
-        // In Release, a schema mismatch must fail instead of wiping the user's logs.
-        #if DEBUG
-        migrator.eraseDatabaseOnSchemaChange = true
-        #endif
+        // Never erase the user's database on schema change.
+        // The Rust store owns schema migrations; GRDB only migrates in fallback mode.
 
         migrator.registerMigration("createLogEntriesTable") { db in
             try db.create(table: LogEntry.databaseTableName, ifNotExists: true) { t in

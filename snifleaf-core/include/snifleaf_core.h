@@ -105,6 +105,17 @@ char *snifleaf_store_apply_retention_json(
 char *snifleaf_store_stats_json(
     const SnifLeafStoreHandle *handle
 );
+char *snifleaf_store_save_original_json(
+    const SnifLeafStoreHandle *handle,
+    const char *original_json
+);
+char *snifleaf_store_fetch_original_json(
+    const SnifLeafStoreHandle *handle,
+    int64_t log_entry_id
+);
+char *snifleaf_store_delete_all_originals_json(
+    const SnifLeafStoreHandle *handle
+);
 
 #ifdef __cplusplus
 }

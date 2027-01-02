@@ -6,8 +6,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Ready to rename to `[0.1.0]` when cutting the first release. See `Docs/release-checklist.md`.
+
 ### Added
-- Shared Rust core crate (`snifleaf-core`) implementing the canonical log model, URL category rules engine, secret scanner and redaction engine, GRDB-compatible SQLite storage layer, and panic-safe C ABI (`snifleaf_core.h`), wired into macOS via the new `SnifLeafRustCore` Swift framework (`RustTrafficEngine`, `RustLogStore`) and `Scripts/build-rust-core.sh`.
+- Dedicated Secrets screen in the sidebar (Watch section) with filterable findings table, jump to request in Live Logs, live before and after masking preview, optional local only "Keep original values" setting (off by default), and undoable "Mask Earlier Requests" flow.
+- Universal macOS Release builds for `snifleaf-core` (automatic `arm64` + `x86_64` on Release, per configuration library output directories, `lipo -archs` verification in `scripts/build-rust-core.sh`, and Release build verification in CI).
+- Optional code signing, bundled mitmproxy signing, `codesign` / `spctl` verification, and notarization steps in `.github/workflows/release.yml`, plus `Docs/release-checklist.md`, `CODE_OF_CONDUCT.md`, and `Makefile`.
+- Cross engine SQLite tests verifying read only GRDB reads of Rust store databases and lossless Rust store migration of legacy GRDB databases.
+- Replay warnings when masked secret placeholders appear in the URL, query parameters, headers, or request body.
+
+### Changed
+- Made `RustLogStore` the single SQLite migration owner; GRDB now opens read only for Benchmarks when the Rust store is active and no longer erases databases on schema change in Debug builds.
+- Preserved the first 100 KB of oversized request and response bodies in `Vendors/snifleaf_inspector.py` so secret scanning inspects the stored prefix.
+- Standardized build script references to lowercase `scripts/build-rust-core.sh` and set `MARKETING_VERSION = 0.1.0`.
+- Removed unused legacy views (`CodeDisplayView`, `JSONDisplayView`, `LogRowFancyView`, `SidebarFilterView`), empty config files (`.travis.yml`, `codecov.yml`), and committed `.pyc` files.
+
+### Earlier Unreleased Changes
+- Shared Rust core crate (`snifleaf-core`) implementing the canonical log model, URL category rules engine, secret scanner and redaction engine, GRDB-compatible SQLite storage layer, and panic-safe C ABI (`snifleaf_core.h`), wired into macOS via the new `SnifLeafRustCore` Swift framework (`RustTrafficEngine`, `RustLogStore`) and `scripts/build-rust-core.sh`.
 - Bundled JSON rule catalogs in `Resources/Rules/` (`category-rules.json`, `app-presets.json`, `secret-rules.json`) with optional user overrides in `~/Library/Application Support/SnifLeaf/` and automated regex/example validation tests.
 - Pre-storage secret scanning and redaction (`SecretScanner`, `SecretRedactionPolicy`) enabled by default under Settings > Privacy, plus an additive SQLite migration (`addSecretFindingsToLogEntries`), a Secrets filter chip, and a Secret Findings card in the inspector.
 - AI Agent Monitor view (`AgentMonitorView`, `AgentMonitorAnalyzer`, `AllowedHostsPolicy`) tracking Claude Code, Codex, and Cursor hosts, per-app allowed host management, and heuristic secret leak or large unknown-host upload warnings.

@@ -125,6 +125,11 @@ public final class SecretScanner: @unchecked Sendable {
 
 public struct SecretRedactionPolicy: Sendable {
     public static let userDefaultsKey = "snifleaf.privacy.redactSecretsBeforeSaving"
+    public static let keepOriginalsUserDefaultsKey = "snifleaf.privacy.keepSecretOriginals"
+
+    public static func keepOriginalsInDefaults(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: keepOriginalsUserDefaultsKey)
+    }
 
     public let scanner: SecretScanner
     private let isEnabledProvider: @Sendable () -> Bool

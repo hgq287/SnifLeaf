@@ -255,6 +255,69 @@ public final class RustLogStore: LogEntryRepository, LogEntryWriter, @unchecked 
         try await insertBatch(logs)
     }
 
+    public func appendWithOriginals(_ pairs: [(log: LogEntry, original: LogEntryOriginal?)]) async throws {
+        guard !pairs.isEmpty else { return }
+        let savedLogs: [LogEntry] = try await runOnQueue {
+            let dtos = pairs.map { RustLogEntryDTO(from: $0.log) }
+            let json = try self.encodeJSON(dtos)
+            let savedDTOs: [RustLogEntryDTO] = try self.callJSONFFI {
+                json.withCString { snifleaf_store_insert_batch_json(self.handle, $0) }
+            }
+            for (index, savedDTO) in savedDTOs.enumerated() {
+                guard index < pairs.count,
+                      let orig = pairs[index].original,
+                      let assignedId = savedDTO.id else { continue }
+                let keyed = LogEntryOriginal(
+                    logEntryId: assignedId,
+                    url: orig.url,
+                    requestHeaders: orig.requestHeaders,
+                    responseHeaders: orig.responseHeaders,
+                    requestBodyContent: orig.requestBodyContent,
+                    responseBodyContent: orig.responseBodyContent,
+                    savedAt: orig.savedAt
+                )
+                let origJSON = try self.encodeJSON(RustLogEntryOriginalDTO(from: keyed))
+                let _: Bool = try self.callJSONFFI {
+                    origJSON.withCString { snifleaf_store_save_original_json(self.handle, $0) }
+                }
+            }
+            return savedDTOs.map { $0.toDomain() }
+        }
+        if let onLogInserted {
+            await MainActor.run {
+                for saved in savedLogs {
+                    onLogInserted(saved)
+                }
+            }
+        }
+    }
+
+    public func saveOriginal(_ original: LogEntryOriginal) async throws {
+        try await runOnQueue {
+            let json = try self.encodeJSON(RustLogEntryOriginalDTO(from: original))
+            let _: Bool = try self.callJSONFFI {
+                json.withCString { snifleaf_store_save_original_json(self.handle, $0) }
+            }
+        }
+    }
+
+    public func fetchOriginal(for logId: Int64) async throws -> LogEntryOriginal? {
+        try await runOnQueue {
+            let dto: RustLogEntryOriginalDTO? = try self.callOptionalJSONFFI {
+                snifleaf_store_fetch_original_json(self.handle, logId)
+            }
+            return dto?.toDomain()
+        }
+    }
+
+    public func deleteAllOriginals() async throws -> Int {
+        try await runOnQueue {
+            try self.callJSONFFI {
+                snifleaf_store_delete_all_originals_json(self.handle)
+            }
+        }
+    }
+
     // MARK: - Internal helpers
 
     private func runOnQueue<T>(_ work: @escaping () throws -> T) async throws -> T {

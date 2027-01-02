@@ -18,6 +18,7 @@ struct SettingsView: View {
     @AppStorage(AppearanceStorageKey.highContrast) private var highContrast = false
     @AppStorage(HeaderRedactionPolicy.userDefaultsKey) private var redactSensitiveHeaders = true
     @AppStorage(SecretRedactionPolicy.userDefaultsKey) private var redactSecretsBeforeSaving = true
+    @AppStorage(SecretRedactionPolicy.keepOriginalsUserDefaultsKey) private var keepSecretOriginals = false
     @AppStorage(RetentionStorageKey.maxAgeDays) private var retentionMaxAgeDays = AppConfig.defaultRetentionDays
     @AppStorage(RetentionStorageKey.maxRowCount) private var retentionMaxRowCount = AppConfig.defaultRetentionMaxRows
 
@@ -62,7 +63,7 @@ struct SettingsView: View {
                                 .multilineTextAlignment(.trailing)
                         }
                     }
-                    SettingsRow(label: "Redact secrets before saving", showsDivider: false) {
+                    SettingsRow(label: "Redact secrets before saving") {
                         VStack(alignment: .trailing, spacing: 4) {
                             Toggle("Redact secrets before saving", isOn: $redactSecretsBeforeSaving)
                                 .toggleStyle(.switch)
@@ -73,6 +74,38 @@ struct SettingsView: View {
                                 .foregroundStyle(theme.text3)
                                 .multilineTextAlignment(.trailing)
                         }
+                    }
+                    SettingsRow(label: "Keep original values") {
+                        VStack(alignment: .trailing, spacing: 4) {
+                            Toggle("Keep original values", isOn: $keepSecretOriginals)
+                                .toggleStyle(.switch)
+                                .controlSize(.small)
+                                .labelsHidden()
+                            Text("Off by default. When on, unredacted values are stored locally only on this Mac, clearly marked, and never exported unless requested.")
+                                .font(.system(size: 11))
+                                .foregroundStyle(keepSecretOriginals ? theme.warn : theme.text3)
+                                .multilineTextAlignment(.trailing)
+                        }
+                    }
+                    SettingsRow(label: "Masking preview", showsDivider: false) {
+                        let sample = "Authorization: Bearer sk-ant-api03-SAMPLEKEYVALUE1234567890ABCDEF"
+                        let preview = appState.secretsInteractor.previewMasking(sampleText: sample)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Before: \(preview.before)")
+                                .font(.system(size: 10, design: .monospaced))
+                                .foregroundStyle(theme.text3)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Text("After:  \(preview.after)")
+                                .font(.system(size: 10, design: .monospaced))
+                                .foregroundStyle(theme.ok)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                        .padding(8)
+                        .background(theme.bgInset, in: RoundedRectangle(cornerRadius: 6))
+                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(theme.hair, lineWidth: 1))
+                        .frame(maxWidth: 360, alignment: .leading)
                     }
                 }
 

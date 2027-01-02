@@ -27,15 +27,61 @@ jobs:
           echo "version=$TAG_NAME" >> "$GITHUB_OUTPUT"
           echo "Tag version: $TAG_NAME"
 
-      - name: Test and build snifleaf-core Rust library
+      - name: Check signing and notarization secrets
+        id: signing_config
+        env:
+          CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12 }}
+          CERT_PASS: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+          SIGN_ID: ${{ secrets.MACOS_CODE_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          if [ -n "$CERT_P12" ] && [ -n "$CERT_PASS" ] && [ -n "$SIGN_ID" ]; then
+            echo "can_sign=true" >> "$GITHUB_OUTPUT"
+            echo "Code signing secrets present."
+          else
+            echo "can_sign=false" >> "$GITHUB_OUTPUT"
+            echo "Code signing secrets missing. Building unsigned release."
+          fi
+          if [ -n "$CERT_P12" ] && [ -n "$CERT_PASS" ] && [ -n "$SIGN_ID" ] && [ -n "$APPLE_ID" ] && [ -n "$APPLE_TEAM_ID" ] && [ -n "$APPLE_APP_PASSWORD" ]; then
+            echo "can_notarize=true" >> "$GITHUB_OUTPUT"
+            echo "Notarization secrets present."
+          else
+            echo "can_notarize=false" >> "$GITHUB_OUTPUT"
+            echo "Notarization secrets missing. Skipping notarization."
+          fi
+
+      - name: Install Developer ID certificate
+        if: steps.signing_config.outputs.can_sign == 'true'
+        env:
+          CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12 }}
+          CERT_PASS: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+          KEYCHAIN_PASS: snifleaf-ci-temp-keychain
+        run: |
+          KEYCHAIN_PATH="$RUNNER_TEMP/snifleaf-signing.keychain-db"
+          CERT_PATH="$RUNNER_TEMP/developer-id.p12"
+          echo "$CERT_P12" | base64 --decode > "$CERT_PATH"
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$CERT_PASS" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          rm -f "$CERT_PATH"
+
+      - name: Test and build universal snifleaf-core Rust library
         run: |
           export PATH="$HOME/.cargo/bin:$PATH"
           rustc --version
           cargo --version
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
           (cd snifleaf-core && cargo test --locked)
-          ./Scripts/build-rust-core.sh --release --universal
+          ./scripts/build-rust-core.sh --release --universal
+          lipo -archs snifleaf-core/build/macos/Release/libsnifleaf_core.a
 
-      - name: Build and Archive
+      - name: Build and Archive (Signed)
+        if: steps.signing_config.outputs.can_sign == 'true'
         run: |
           xcodebuild archive \
             -project SnifLeaf.xcodeproj \
@@ -46,12 +92,46 @@ jobs:
             CODE_SIGN_IDENTITY="${{ secrets.MACOS_CODE_SIGN_IDENTITY }}" \
             CODE_SIGNING_REQUIRED=YES \
             CODE_SIGNING_ALLOWED=YES \
-            DEVELOPMENT_TEAM="${{ secrets.MACOS_DEVELOPMENT_TEAM }}"
+            DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}"
+
+      - name: Build and Archive (Unsigned)
+        if: steps.signing_config.outputs.can_sign != 'true'
+        run: |
+          xcodebuild archive \
+            -project SnifLeaf.xcodeproj \
+            -scheme SnifLeaf-macOS \
+            -configuration Release \
+            -archivePath ./build/SnifLeaf.xcarchive \
+            -destination 'platform=macOS' \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
 
       - name: Extract Application from Archive
         run: |
           mkdir -p ./build/export
           cp -R ./build/SnifLeaf.xcarchive/Products/Applications/SnifLeaf-macOS.app ./build/export/
+
+      - name: Sign bundled mitmproxy and verify app bundle
+        if: steps.signing_config.outputs.can_sign == 'true'
+        env:
+          SIGN_ID: ${{ secrets.MACOS_CODE_SIGN_IDENTITY }}
+        run: |
+          APP="./build/export/SnifLeaf-macOS.app"
+          MITM_APP="$APP/Contents/Resources/mitmproxy.app"
+          if [ -d "$MITM_APP" ]; then
+            find "$MITM_APP" -type f \( -perm -111 -o -name "*.dylib" -o -name "*.so" \) -print0 | while IFS= read -r -d '' bin; do
+              if file "$bin" | grep -q "Mach-O"; then
+                codesign --force --options runtime --timestamp --sign "$SIGN_ID" "$bin"
+              fi
+            done
+            codesign --force --options runtime --timestamp --sign "$SIGN_ID" "$MITM_APP"
+          fi
+          codesign --force --options runtime --timestamp \
+            --entitlements SnifLeaf/macOS/SnifLeaf.entitlements \
+            --sign "$SIGN_ID" "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          spctl --assess --type execute --verbose=4 "$APP" || true
 
       - name: Package DMG and ZIP
         run: |
@@ -68,6 +148,30 @@ jobs:
             -format UDZO \
             "SnifLeaf-$VERSION.dmg"
           (cd build/export && zip -r "../../SnifLeaf-$VERSION.zip" SnifLeaf-macOS.app)
+
+      - name: Sign, notarize, and staple DMG
+        if: steps.signing_config.outputs.can_notarize == 'true'
+        env:
+          SIGN_ID: ${{ secrets.MACOS_CODE_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          VERSION="${{ steps.tag_version.outputs.version }}"
+          DMG="SnifLeaf-$VERSION.dmg"
+          codesign --force --timestamp --sign "$SIGN_ID" "$DMG"
+          xcrun notarytool submit "$DMG" \
+            --apple-id "$APPLE_ID" \
+            --team-id "$APPLE_TEAM_ID" \
+            --password "$APPLE_APP_PASSWORD" \
+            --wait
+          xcrun stapler staple "$DMG"
+          xcrun stapler validate "$DMG"
+
+      - name: Clean up temporary keychain
+        if: always() && steps.signing_config.outputs.can_sign == 'true'
+        run: |
+          security delete-keychain "$RUNNER_TEMP/snifleaf-signing.keychain-db" || true
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1

@@ -81,12 +81,12 @@ targets:
     settings:
       base:
         SWIFT_INCLUDE_PATHS: "$(SRCROOT)/snifleaf-core/include"
-        LIBRARY_SEARCH_PATHS: "$(SRCROOT)/snifleaf-core/build/macos"
+        LIBRARY_SEARCH_PATHS: "$(SRCROOT)/snifleaf-core/build/macos/$(CONFIGURATION)"
         OTHER_LDFLAGS: "-lsnifleaf_core"
     preBuildScripts:
       - name: Build snifleaf-core Rust Library
         script: |
-          "$SRCROOT/Scripts/build-rust-core.sh" --if-needed
+          "$SRCROOT/scripts/build-rust-core.sh" --if-needed
         basedOnDependencyAnalysis: false
     dependencies:
       - target: SnifLeafDomain
@@ -154,6 +154,7 @@ targets:
       - path: SnifLeaf/macOS/Sources/Scenes/LogList/Interactor/NewRequestsBanner.swift
       - path: SnifLeaf/macOS/Sources/Scenes/ProxyControl/UI/ProxyConsoleLog.swift
       - path: SnifLeaf/macOS/Sources/Scenes/Settings/UI/SettingsPresentation.swift
+      - path: SnifLeaf/macOS/Sources/Scenes/Secrets/SecretsInteractor.swift
     dependencies:
       - target: SnifLeafDomain
       - target: SnifLeafRustCore

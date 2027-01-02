@@ -69,3 +69,33 @@ public struct SecretFinding: Identifiable, Codable, Equatable, Hashable, Sendabl
         self.maskedPreview = maskedPreview
     }
 }
+
+/// Local-only unredacted copy of a log entry when the user opts into keeping originals.
+/// Never returned in normal log lists or exported unless explicitly requested.
+public struct LogEntryOriginal: Equatable, Sendable {
+    public let logEntryId: Int64
+    public let url: String
+    public let requestHeaders: String?
+    public let responseHeaders: String?
+    public let requestBodyContent: Data?
+    public let responseBodyContent: Data?
+    public let savedAt: Date
+
+    public init(
+        logEntryId: Int64,
+        url: String,
+        requestHeaders: String? = nil,
+        responseHeaders: String? = nil,
+        requestBodyContent: Data? = nil,
+        responseBodyContent: Data? = nil,
+        savedAt: Date = Date()
+    ) {
+        self.logEntryId = logEntryId
+        self.url = url
+        self.requestHeaders = requestHeaders
+        self.responseHeaders = responseHeaders
+        self.requestBodyContent = requestBodyContent
+        self.responseBodyContent = responseBodyContent
+        self.savedAt = savedAt
+    }
+}

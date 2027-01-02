@@ -507,3 +507,21 @@ pub struct StoreStats {
     pub rows_with_secrets: i64,
     pub category_counts: BTreeMap<String, i64>,
 }
+
+/// Local-only unredacted copy of a log entry when "keep originals" is explicitly enabled.
+/// Never returned by normal list queries or included in standard exports.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LogEntryOriginal {
+    pub log_entry_id: i64,
+    pub url: String,
+    #[serde(default)]
+    pub request_headers: Option<String>,
+    #[serde(default)]
+    pub response_headers: Option<String>,
+    #[serde(default)]
+    pub request_body_base64: Option<String>,
+    #[serde(default)]
+    pub response_body_base64: Option<String>,
+    pub saved_at_ms: i64,
+}

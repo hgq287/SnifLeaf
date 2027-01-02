@@ -1,6 +1,6 @@
 use crate::error::{Result, SnifLeafError};
 use crate::model::{
-    HostLogCount, LogEntry, LogMethodFilter, LogPage, LogPageCursor, LogQueryFilter,
+    HostLogCount, LogEntry, LogEntryOriginal, LogMethodFilter, LogPage, LogPageCursor, LogQueryFilter,
     LogQueryRequest, LogSortKey, LogSummary, ProcessLogCount, RetentionPolicy, SecretFinding,
     StoreStats, TrafficCategory,
 };
@@ -297,6 +297,8 @@ impl SnifLeafStore {
             rows
         };
 
+        let delete_orig_sql = format!("DELETE FROM log_entry_originals WHERE log_entry_id IN ({placeholders})");
+        tx.execute(&delete_orig_sql, params_from_iter(params.clone()))?;
         let delete_sql = format!("DELETE FROM log_entries WHERE id IN ({placeholders})");
         tx.execute(&delete_sql, params_from_iter(params))?;
         tx.commit()?;
@@ -320,6 +322,7 @@ impl SnifLeafStore {
     /// Deletes every row in `log_entries`.
     pub fn delete_all(&self) -> Result<()> {
         let conn = self.lock_conn()?;
+        conn.execute("DELETE FROM log_entry_originals", [])?;
         conn.execute("DELETE FROM log_entries", [])?;
         Ok(())
     }
@@ -353,6 +356,13 @@ impl SnifLeafStore {
                 )?;
                 removed += count as i64;
             }
+        }
+
+        if removed > 0 {
+            tx.execute(
+                "DELETE FROM log_entry_originals WHERE log_entry_id NOT IN (SELECT id FROM log_entries)",
+                [],
+            )?;
         }
 
         tx.commit()?;
@@ -395,6 +405,68 @@ impl SnifLeafStore {
             rows_with_secrets,
             category_counts,
         })
+    }
+
+    /// Saves a local-only unredacted copy for one log entry when the user opts into keeping originals.
+    pub fn save_original(&self, original: &LogEntryOriginal) -> Result<()> {
+        let conn = self.lock_conn()?;
+        let req_body = decode_optional_base64(original.request_body_base64.as_deref())?;
+        let res_body = decode_optional_base64(original.response_body_base64.as_deref())?;
+        let saved_at = format_timestamp_ms(original.saved_at_ms);
+        conn.execute(
+            "INSERT OR REPLACE INTO log_entry_originals (
+                log_entry_id, url, request_headers, response_headers,
+                request_body_content, response_body_content, saved_at
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            rusqlite::params![
+                original.log_entry_id,
+                original.url,
+                original.request_headers,
+                original.response_headers,
+                req_body,
+                res_body,
+                saved_at,
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Fetches the local-only unredacted copy for one log entry, if present.
+    pub fn fetch_original(&self, log_entry_id: i64) -> Result<Option<LogEntryOriginal>> {
+        let conn = self.lock_conn()?;
+        let row = conn
+            .query_row(
+                "SELECT log_entry_id, url, request_headers, response_headers,
+                        request_body_content, response_body_content, saved_at
+                 FROM log_entry_originals
+                 WHERE log_entry_id = ?",
+                [log_entry_id],
+                |row| {
+                    let req_blob: Option<Vec<u8>> = row.get(4)?;
+                    let res_blob: Option<Vec<u8>> = row.get(5)?;
+                    let saved_at_val = row.get_ref(6)?;
+                    Ok(LogEntryOriginal {
+                        log_entry_id: row.get(0)?,
+                        url: row.get(1)?,
+                        request_headers: row.get(2)?,
+                        response_headers: row.get(3)?,
+                        request_body_base64: req_blob
+                            .map(|b| base64::engine::general_purpose::STANDARD.encode(b)),
+                        response_body_base64: res_blob
+                            .map(|b| base64::engine::general_purpose::STANDARD.encode(b)),
+                        saved_at_ms: parse_timestamp_cell(saved_at_val),
+                    })
+                },
+            )
+            .optional()?;
+        Ok(row)
+    }
+
+    /// Deletes every stored local original while keeping masked log entries intact.
+    pub fn delete_all_originals(&self) -> Result<i64> {
+        let conn = self.lock_conn()?;
+        let count = conn.execute("DELETE FROM log_entry_originals", [])?;
+        Ok(count as i64)
     }
 }
 
@@ -476,6 +548,15 @@ fn migrate_schema(conn: &Connection) -> Result<()> {
          CREATE INDEX IF NOT EXISTS idx_log_entries_status_timestamp_id ON log_entries (statusCode, timestamp DESC, id DESC);
          CREATE INDEX IF NOT EXISTS idx_log_entries_processName_nocase_id ON log_entries (processName COLLATE NOCASE, id);
          CREATE INDEX IF NOT EXISTS idx_log_entries_secretFindingsCount_timestamp_id ON log_entries (secretFindingsCount, timestamp DESC, id DESC);
+         CREATE TABLE IF NOT EXISTS log_entry_originals (
+             log_entry_id INTEGER PRIMARY KEY,
+             url TEXT NOT NULL,
+             request_headers TEXT,
+             response_headers TEXT,
+             request_body_content BLOB,
+             response_body_content BLOB,
+             saved_at TEXT NOT NULL
+         );
          CREATE TABLE IF NOT EXISTS grdb_migrations (identifier TEXT NOT NULL PRIMARY KEY);",
     )?;
 

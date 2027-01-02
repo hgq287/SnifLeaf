@@ -25,6 +25,7 @@ public final class AppState: ObservableObject {
     @Published public var amomaliesInteractor: AnomaliesInteractor
     @Published public var trafficSummaryInteractor: TrafficSummaryInteractor
     @Published public var agentMonitorInteractor: AgentMonitorInteractor
+    @Published public var secretsInteractor: SecretsInteractor
     @Published public private(set) var databaseError: String?
 
     // MARK: - Benchmark state
@@ -62,18 +63,20 @@ public final class AppState: ObservableObject {
             rustStoreError = error.localizedDescription
         }
 
-        // Open GRDB on the same WAL SQLite file so BenchmarkService can query log_entries seamlessly.
+        // The Rust store is the single migration owner.
+        // When it opens cleanly, GRDB opens read only for Benchmarks and never migrates or writes.
+        // If the Rust store fails to open, GRDB falls back to read/write mode safely.
         let dbManager = GRDBManager.shared
-        dbManager.openDatabase(databaseURL: dbURL)
-        dbManager.migrateDatabase()
-
         let repo: any LogEntryRepository
         let writer: any LogEntryWriter
         if let rustStore {
+            dbManager.openDatabase(databaseURL: dbURL, readOnly: true)
             repo = rustStore
             writer = rustStore
             self.databaseError = nil
         } else {
+            dbManager.openDatabase(databaseURL: dbURL, readOnly: false)
+            dbManager.migrateDatabase()
             let fallbackRepo = GRDBLogEntryRepository(manager: dbManager)
             fallbackRepo.onLogInserted = { newLogSubject.send($0) }
             repo = fallbackRepo
@@ -94,7 +97,8 @@ public final class AppState: ObservableObject {
             writer: writer,
             policy: categoryPolicy,
             redactionPolicy: redactionPolicy,
-            secretRedactionPolicy: secretRedactionPolicy
+            secretRedactionPolicy: secretRedactionPolicy,
+            keepOriginalsProvider: { SecretRedactionPolicy.keepOriginalsInDefaults() }
         )
         let fetchBenchmarksUseCase = FetchBenchmarksUseCaseImpl(repository: benchmarkRepository)
 
@@ -121,6 +125,12 @@ public final class AppState: ObservableObject {
         agentMonitorInteractor = AgentMonitorInteractor(
             repository: repo,
             policyFileURL: AppConfig.allowedHostsURL
+        )
+        secretsInteractor = SecretsInteractor(
+            repository: repo,
+            scanner: secretScanner,
+            redactionPolicy: secretRedactionPolicy,
+            newLogPublisher: newLogSubject.eraseToAnyPublisher()
         )
 
         benchmarkInteractor = BenchmarkInteractor(

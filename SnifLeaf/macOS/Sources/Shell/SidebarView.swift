@@ -16,6 +16,7 @@ enum SidebarTab: String, CaseIterable, Identifiable {
     case appCapture = "App Capture"
     case captureStatus = "Capture Status"
     case agentMonitor = "Agent Monitor"
+    case secrets = "Secrets"
     case benchmarks = "Benchmarks"
     case anomalies = "AI Anomaly Detection"
     case proxyControl = "Proxy Control"
@@ -31,6 +32,7 @@ enum SidebarTab: String, CaseIterable, Identifiable {
         case .appCapture: return "app.badge.checkmark"
         case .captureStatus: return "eye"
         case .agentMonitor: return "shield.lefthalf.filled"
+        case .secrets: return "key"
         case .benchmarks: return "chart.bar"
         case .anomalies: return "exclamationmark.triangle"
         case .proxyControl: return "checkmark.shield"
@@ -43,7 +45,7 @@ enum SidebarTab: String, CaseIterable, Identifiable {
     var section: SidebarSection? {
         switch self {
         case .liveLogs, .appCapture, .captureStatus: return .capture
-        case .agentMonitor: return .watch
+        case .agentMonitor, .secrets: return .watch
         case .benchmarks, .anomalies: return .analyze
         case .proxyControl: return .proxy
         case .settings: return nil
@@ -69,6 +71,7 @@ struct SidebarView: View {
     @ObservedObject var logList: LogListInteractor
     @ObservedObject var anomalies: AnomaliesInteractor
     @ObservedObject var traffic: TrafficSummaryInteractor
+    @ObservedObject var secrets: SecretsInteractor
 
     @Environment(\.theme) private var theme
 
@@ -132,6 +135,8 @@ struct SidebarView: View {
         switch tab {
         case .liveLogs where traffic.summary.totalCount > 0:
             return .count(traffic.summary.totalCount)
+        case .secrets where secrets.totalFindingsCount > 0:
+            return .alertCount(secrets.totalFindingsCount)
         case .anomalies where !anomalies.anomalies.isEmpty:
             return .alertCount(anomalies.anomalies.count)
         default:

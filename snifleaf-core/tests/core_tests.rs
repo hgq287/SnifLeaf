@@ -546,3 +546,59 @@ fn storage_fetch_by_ids_order_delete_all_and_age_retention() {
     store.delete_all().unwrap();
     assert_eq!(store.fetch_summary().unwrap().total_count, 0);
 }
+
+#[test]
+fn store_saves_fetches_and_cleans_up_local_originals() {
+    let store = SnifLeafStore::open_in_memory().expect("open in-memory store");
+    let saved = store
+        .insert(&LogEntry {
+            id: None,
+            timestamp_ms: 1_700_000_000_000,
+            method: "POST".to_string(),
+            url: "https://api.openai.com/v1/responses".to_string(),
+            host: Some("api.openai.com".to_string()),
+            path: Some("/v1/responses".to_string()),
+            query_params: None,
+            request_size: 20,
+            response_size: 10,
+            status_code: 200,
+            latency: 0.1,
+            request_headers: Some(r#"{"Authorization":"[redacted]"}"#.to_string()),
+            response_headers: None,
+            request_body_base64: None,
+            response_body_base64: None,
+            traffic_category: TrafficCategory::Api,
+            process_name: Some("curl".to_string()),
+            process_id: Some(123),
+            secret_findings_count: 1,
+            secret_findings: Vec::new(),
+        })
+        .expect("insert log");
+    let id = saved.id.expect("assigned id");
+
+    assert!(store.fetch_original(id).expect("fetch missing").is_none());
+
+    let orig = snifleaf_core::model::LogEntryOriginal {
+        log_entry_id: id,
+        url: "https://api.openai.com/v1/responses?api_key=sk-test-original-value-1234567890".to_string(),
+        request_headers: Some(r#"{"Authorization":"Bearer sk-test-original"}"#.to_string()),
+        response_headers: None,
+        request_body_base64: None,
+        response_body_base64: None,
+        saved_at_ms: 1_700_000_000_500,
+    };
+    store.save_original(&orig).expect("save original");
+
+    let fetched = store
+        .fetch_original(id)
+        .expect("fetch saved")
+        .expect("original exists");
+    assert_eq!(fetched.log_entry_id, id);
+    assert_eq!(fetched.url, orig.url);
+    assert_eq!(fetched.request_headers, orig.request_headers);
+
+    // Deleting the log removes its local original too.
+    let deleted = store.delete_logs(&[id]).expect("delete log");
+    assert_eq!(deleted.len(), 1);
+    assert!(store.fetch_original(id).expect("fetch after delete").is_none());
+}

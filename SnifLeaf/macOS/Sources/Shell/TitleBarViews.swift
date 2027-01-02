@@ -62,6 +62,8 @@ struct SceneTitleView: View {
             return "Scoped CLI sessions and per-app local capture"
         case .captureStatus:
             return "Live state, local storage, and privacy"
+        case .secrets:
+            return "Secret masking and findings"
         case .agentMonitor:
             return "Per-agent hosts, allowed lists, and heuristic secret warnings"
         case .benchmarks:

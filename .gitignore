@@ -31,3 +31,7 @@ Docs/local/
 # Shared Rust core build artifacts
 snifleaf-core/target/
 snifleaf-core/build/
+
+# Python bytecode
+__pycache__/
+*.pyc
